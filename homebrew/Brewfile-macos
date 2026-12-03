@@ -87,8 +87,7 @@ cask "amazon-workspaces"
 cask "claude-code"
 # OpenAI's coding agent that runs in your terminal
 cask "codex"
-# Write, edit, and chat about your code with AI
-cask "cursor"
+# JetBrains Mono patched with Nerd Fonts developer icons
 cask "font-jetbrains-mono-nerd-font"
 # Set of tools to manage resources and applications hosted on Google Cloud
 cask "gcloud-cli"
@@ -96,14 +95,20 @@ cask "gcloud-cli"
 cask "ghostty"
 # Web browser
 cask "google-chrome"
+# Write, edit, and chat about your code with AI
+cask "grok-build-app"
 # Password manager app
 cask "keepassxc"
 # Knowledge base that works on top of a local folder of plain text Markdown files
 cask "obsidian"
 # Chinese music streaming application
 cask "qqmusic"
+# Open source virtual/remote desktop application
+cask "rustdesk"
 # Free messaging and calling application
 cask "wechat"
+# Wechat DevTools for Official Account and Mini Program development
+cask "wechatwebdevtools"
 # GPU-accelerated cross-platform terminal emulator and multiplexer
 cask "wezterm"
 vscode "anysphere.remote-containers"
