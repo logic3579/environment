@@ -14,7 +14,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "i=$(cat); m=$(echo \"$i\" | jq -r '.model.display_name // \"Claude\"'); c=$(echo \"$i\" | jq -r '.workspace.current_dir // .cwd // \".\"'); d=$(basename \"$c\"); b=$(git -C \"$c\" symbolic-ref --short HEAD 2>/dev/null || echo '-'); t=$(echo \"$i\" | jq -r '.transcript_path // empty'); n=$(tail -n 200 \"$t\" 2>/dev/null | jq -rs 'map(.message.usage? // empty | (.input_tokens // 0) + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0)) | last // 0' 2>/dev/null); p=$(( ${n:-0} * 100 / 1000000 )); printf '\\033[36m%s\\033[0m | \\033[32m%s\\033[0m | \\033[33m%d%%\\033[0m | \\033[35m%s\\033[0m' \"$m\" \"$b\" \"$p\" \"$d\"",
+    "command": "i=$(cat); c=$(printf '%s' \"$i\" | jq -r '.workspace.current_dir // .cwd // \".\"'); b=$(GIT_OPTIONAL_LOCKS=0 git -C \"$c\" symbolic-ref --short HEAD 2>/dev/null || echo '-'); printf '%s' \"$i\" | jq -j --arg b \"$b\" 'def k: if . >= 90 then 31 elif . >= 70 then 33 else 32 end; def pc(l): if type == \"number\" then floor as $v | \" \\(l):\\u001b[\\($v | k)m\\($v)%\\u001b[0m\" else \"\" end; ((.context_window.used_percentage // 0) | floor) as $p | ((.rate_limits.five_hour.used_percentage | pc(\"5h\")) + (.rate_limits.seven_day.used_percentage | pc(\"7d\"))) as $r | \"\\u001b[36m\\(.model.display_name // \"Claude\")\\u001b[0m | \\u001b[32m\\($b)\\u001b[0m | \\u001b[33m\\($p)%\\u001b[0m | \\u001b[35m\\((.workspace.current_dir // .cwd // \".\") | split(\"/\") | last)\\u001b[0m\" + (if $r != \"\" then \" |\" + $r else \"\" end)'",
     "padding": 1
   },
   "enabledPlugins": {},
