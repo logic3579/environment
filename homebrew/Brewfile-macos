@@ -1,6 +1,7 @@
 tap "anomalyco/tap", trusted: true
 tap "hashicorp/tap", trusted: true
 tap "oven-sh/bun", trusted: true
+tap "stablyai/orca", trusted: true
 # Language Server for Bash
 brew "bash-language-server"
 # Container runtimes on MacOS (and Linux) with minimal setup
@@ -101,6 +102,8 @@ cask "grok-build-app"
 cask "keepassxc"
 # Knowledge base that works on top of a local folder of plain text Markdown files
 cask "obsidian"
+# IDE for orchestrating AI coding agents across terminals and worktrees
+cask "stablyai/orca/orca", trusted: true
 # Chinese music streaming application
 cask "qqmusic"
 # Open source virtual/remote desktop application
