@@ -55,7 +55,7 @@ Run `make help` for the live list. Current targets:
 │   ├── Brewfile-macos-work      # Work environment — DevOps tooling (macOS)
 │   └── Brewfile-linux-common    # Linux / WSL environment snapshot
 ├── dotfiles/               # Symlinked to ~/.config/ or $HOME
-│   ├── tmux/               # tmux.conf — prefix C-z, catppuccin macchiato
+│   ├── tmux/               # tmux.conf — prefix C-b (default), catppuccin macchiato
 │   ├── nvim/               # Neovim — lazy.nvim, LSP, treesitter, fzf-lua
 │   │   ├── init.lua        # Entry point — native require
 │   │   └── lua/

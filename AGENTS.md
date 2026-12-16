@@ -39,7 +39,7 @@ make clean      # remove broken symlinks in ~/.config
 │   ├── Brewfile-macos-work      # Homebrew packages (Work environment, macOS)
 │   └── Brewfile-linux-common    # Full Linux/WSL Homebrew bundle
 ├── dotfiles/
-│   ├── tmux/tmux.conf       # tmux config (prefix: C-z)
+│   ├── tmux/tmux.conf       # tmux config (prefix: default C-b)
 │   ├── nvim/                # Neovim config (lazy.nvim plugin manager)
 │   │   ├── init.lua         # Entry: loads core/* and bootstraps lazy.nvim
 │   │   └── lua/
@@ -134,7 +134,7 @@ make clean      # remove broken symlinks in ~/.config
 - Window pill style: `@catppuccin_window_status_style "rounded"` (default; explicit for clarity).
 - Position: top, left-justified (explicit `status-position` / `status-justify` settings).
 - Widget composition is done via append-mode `set -ag`/`set -agF` on `status-left` and `status-right` referencing `#{E:@catppuccin_status_<name>}`. The `E:` prefix expands the format twice — needed for catppuccin to interpolate its color slots.
-- **Left**: `session` only. Session module has a built-in prefix indicator (`#{?client_prefix,#{E:@thm_red},#{E:@thm_green}}`) — the session pill turns red when `C-z` is held; no separate prefix-highlight needed.
+- **Left**: `session` only. Session module has a built-in prefix indicator (`#{?client_prefix,#{E:@thm_red},#{E:@thm_green}}`) — the session pill turns red when `C-b` is held; no separate prefix-highlight needed.
 - **Right**: `application` → `date_time`. Each pill self-colors via theme slots (thm_maroon / thm_pink etc.). The `application` module reads `#{pane_current_command}` and needs no extra plugin.
 - **Window pills**: `@catppuccin_window_text " #W"` + `@catppuccin_window_current_text " #W"` are explicitly set so the window LABEL (set by `rename-window` / `automatic-rename`) shows — catppuccin's default is `#T` (pane title), a different concept entirely. `@catppuccin_window_flags "icon"` enables Nerd Font glyphs for zoom/bell/activity flags.
 - Module configs live in `~/.tmux/plugins/tmux/status/<name>.conf` after TPM clones the plugin; customize by setting `@catppuccin_<module>_*` vars BEFORE the TPM run line at the bottom of `tmux.conf`.
@@ -149,7 +149,7 @@ The catppuccin repo is `catppuccin/tmux`, which TPM clones to `~/.tmux/plugins/t
 
 ### Input and navigation
 
-- Prefix: `C-z`; prefix + `r` reloads the config. TPM: prefix + `I` installs, prefix + `U` updates plugins.
+- Prefix: tmux default `C-b` (not overridden); prefix + `r` reloads the config. TPM: prefix + `I` installs, prefix + `U` updates plugins.
 - CSI-u forwarding uses `extended-keys on`, `extended-keys-format csi-u`, and `terminal-features extkeys`; preserve these for modified keys in TUI apps.
 - `M-1`…`M-9` select tmux windows; prefix + digits select panes. `M-c` creates a window, `M-q` kills a pane, `M-z` zooms, and prefix + `v` / `s` splits.
 - `M-h/j/k/l` detects Vim/Neovim and forwards keys, otherwise moves tmux panes; keep this paired with vim-tmux-navigator mappings.
