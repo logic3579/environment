@@ -28,26 +28,6 @@ return {
 			require("nvim-tree").setup({})
 		end,
 	},
-	-- seamless navigation between nvim splits and tmux panes (M-h/j/k/l)
-	{
-		"christoomey/vim-tmux-navigator",
-		cmd = {
-			"TmuxNavigateLeft",
-			"TmuxNavigateDown",
-			"TmuxNavigateUp",
-			"TmuxNavigateRight",
-			"TmuxNavigatePrevious",
-		},
-		init = function()
-			vim.g.tmux_navigator_no_mappings = 1
-		end,
-		keys = {
-			{ "<M-h>", "<cmd>TmuxNavigateLeft<cr>", desc = "Navigate Left (split/pane)" },
-			{ "<M-j>", "<cmd>TmuxNavigateDown<cr>", desc = "Navigate Down (split/pane)" },
-			{ "<M-k>", "<cmd>TmuxNavigateUp<cr>", desc = "Navigate Up (split/pane)" },
-			{ "<M-l>", "<cmd>TmuxNavigateRight<cr>", desc = "Navigate Right (split/pane)" },
-		},
-	},
 	-- session
 	{
 		"rmagatti/auto-session",
