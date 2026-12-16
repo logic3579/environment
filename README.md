@@ -140,6 +140,7 @@ Files under `appfiles/` are manual backups — restore by importing or copying t
 | `scripts/generate-secret.sh`   | Random password + SHA256 / JWT secret |
 | `scripts/getcdn-realip.go`     | Snapshot Cloudflare/CloudFront IP ranges       |
 | `scripts/helm-middleware.sh`   | Helm middleware utility            |
+| `scripts/herdr-layout.sh`      | Recreate herdr workspace/tab layout   |
 | `scripts/trash.sh`             | Safe delete — move to system Trash |
 
 ## Project Conventions

@@ -66,6 +66,7 @@ make clean      # remove broken symlinks in ~/.config
 ├── scripts/
 │   ├── trash.sh             # Safe delete (move to system trash)
 │   ├── generate-secret.sh   # Random password + SHA256 / JWT HMAC secret generator
+│   ├── herdr-layout.sh      # Recreate herdr workspaces/tabs on a running server
 │   ├── helm-middleware.sh   # Helm middleware utility
 │   ├── decorate-requests.py # Incomplete requests API-wrapper example
 │   └── getcdn-realip.go     # Cloudflare/CloudFront IP-range snapshot utility
@@ -249,6 +250,7 @@ Format-on-save has a 500 ms timeout with LSP fallback. `<leader>cf` calls Confor
 ## Utility scripts and manual files
 
 - `generate-secret.sh`: default/password mode keeps the 13-character default and SHA256 checksum; lengths are 1–4096. `jwt` uses OpenSSL with HS256/384/512 (32/48/64 random bytes), `--format base64url|hex`, and `--raw` for a single secret line. Default JWT output is unpadded Base64URL. Password checksums are not password-storage hashes. Preserve legacy numeric length calls and nonzero errors for invalid arguments.
+- `herdr-layout.sh`: recreates the herdr workspace/tab layout declared in its `LAYOUT` table (`$HOME`-relative, single-pane tabs) through the herdr CLI; requires a running herdr server and `jq`. Workspaces whose label exists are skipped; `-n` dry-runs, `-s NAME` targets a named session. It replaces syncing `~/.config/herdr/session.json`, which is per-machine runtime state (absolute paths, agent session IDs) and must not be linked or committed.
 - `trash.sh`: moves files to `~/.Trash` on macOS or `${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files` on Linux. Linux mode does not write `.trashinfo` metadata; it is a move helper, not a complete desktop trash implementation.
 - `helm-middleware.sh`: operates on the preconfigured `my-repo` Helm repository, namespaces `dev/test/uat`, and middleware `kafka/redis/redis-cluster/rocketmq`. Install/uninstall affect the selected Kubernetes cluster.
 - `decorate-requests.py` is an incomplete requests API-wrapper example with an existing syntax error in `action_post`, not a runnable utility. `getcdn-realip.go` fetches provider IP ranges, reads/writes `realip.json` in the working directory, and appends `all.log`; it requires initialized JSON and contains placeholder integration settings. CI does not validate Python or Go scripts.
