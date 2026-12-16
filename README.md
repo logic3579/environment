@@ -56,6 +56,7 @@ Run `make help` for the live list. Current targets:
 │   └── Brewfile-linux-common    # Linux / WSL environment snapshot
 ├── dotfiles/               # Symlinked to ~/.config/ or $HOME
 │   ├── tmux/               # tmux.conf — prefix C-b (default), catppuccin macchiato
+│   ├── herdr/              # herdr agent multiplexer — config.toml, tmux-style keys
 │   ├── nvim/               # Neovim — lazy.nvim, LSP, treesitter, fzf-lua
 │   │   ├── init.lua        # Entry point — native require
 │   │   └── lua/

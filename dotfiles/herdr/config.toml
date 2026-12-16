@@ -1,0 +1,57 @@
+onboarding = false
+
+[theme]
+name = "tokyo-night"
+auto_switch = false
+
+# ------------------------------------------------------------------------------
+# Keys: herdr default prefix (ctrl+b) kept; tmux habits layered on top.
+# tmux mapping: session -> workspace, window -> tab, pane -> pane.
+# ------------------------------------------------------------------------------
+[keys]
+# tmux `prefix d` detach / `prefix ,` rename-window (tab).
+detach = "prefix+d"
+rename_tab = "prefix+comma"
+
+# tmux `prefix r` reloads config; move herdr resize mode to prefix+shift+r.
+reload_config = "prefix+r"
+resize_mode = "prefix+shift+r"
+
+# tmux `prefix C-c` new-session / `prefix Tab` next session -> workspaces.
+new_workspace = ["prefix+shift+n", "prefix+ctrl+c"]
+next_workspace = "prefix+tab"
+previous_workspace = "prefix+shift+tab"
+cycle_pane_next = ""
+cycle_pane_previous = ""
+
+# tmux `M-c` new-window / `M-1..9` select-window -> tabs.
+new_tab = ["prefix+c", "alt+c"]
+switch_tab = ["prefix+1..9", "alt+1..9"]
+
+# tmux `prefix v` / `prefix s` splits (s would clash with herdr settings).
+split_vertical = "prefix+v"
+split_horizontal = ["prefix+minus", "prefix+s"]
+settings = "prefix+shift+s"
+
+# tmux `M-q` kill-pane / `M-z` zoom.
+close_pane = ["prefix+x", "alt+q"]
+zoom = ["prefix+z", "alt+z"]
+
+# tmux `M-h/j/k/l` select-pane (Neovim splits use its own <C-w> keys).
+focus_pane_left = ["prefix+h", "alt+h"]
+focus_pane_down = ["prefix+j", "alt+j"]
+focus_pane_up = ["prefix+k", "alt+k"]
+focus_pane_right = ["prefix+l", "alt+l"]
+
+[ui]
+status_indicators = "symbols"
+# tmux-like: create tabs immediately, internal splitters without outer frame.
+prompt_new_tab_name = false
+pane_outer_borders = false
+pane_gaps = false
+
+[ui.sound]
+enabled = true
+
+[ui.toast]
+delivery = "herdr"

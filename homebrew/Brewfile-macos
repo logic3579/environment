@@ -22,6 +22,8 @@ brew "go"
 brew "gopls"
 # Kubernetes package manager
 brew "helm"
+# Agent multiplexer that lives in your terminal
+brew "herdr"
 # Kubernetes command-line interface
 brew "kubernetes-cli"
 # Postgres C API library

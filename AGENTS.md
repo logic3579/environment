@@ -40,6 +40,7 @@ make clean      # remove broken symlinks in ~/.config
 │   └── Brewfile-linux-common    # Full Linux/WSL Homebrew bundle
 ├── dotfiles/
 │   ├── tmux/tmux.conf       # tmux config (prefix: default C-b)
+│   ├── herdr/config.toml    # herdr agent multiplexer config (prefix: default ctrl+b)
 │   ├── nvim/                # Neovim config (lazy.nvim plugin manager)
 │   │   ├── init.lua         # Entry: loads core/* and bootstraps lazy.nvim
 │   │   └── lua/
@@ -74,7 +75,7 @@ make clean      # remove broken symlinks in ~/.config
 ## Shell conventions
 
 - New Bash scripts use `#!/bin/bash`, `set -euo pipefail`, and `name() {` functions; keep compatibility with macOS system Bash 3.2 unless a newer Bash requirement is explicit. Existing `helm-middleware.sh` uses `set -e` + `pipefail` without nounset and still uses `function name()`; do not assume all legacy scripts already follow the convention.
-- Shell completion caches at `~/.cache/{zsh,bash}-{kubectl,helm,cf,limactl,colima}-completion` — regenerated weekly via `find -mtime +7`. Delete to force refresh.
+- Shell completion caches at `~/.cache/{zsh,bash}-{kubectl,helm,cf,limactl,colima,herdr}-completion` — regenerated weekly via `find -mtime +7`. Delete to force refresh.
 - `cf` = Cloudflare CLI, installed via `bun install -g cf` → `~/.bun/bin`.
 - fzf integration runs near the end of each rc file (`source <(fzf --zsh)` in zsh, `eval "$(fzf --bash)"` in bash) — provides `Ctrl-R` history search, `Ctrl-T` file picker, and `Alt-C` cd; independent from nvim's fzf-lua.
 - zsh prompt uses Powerlevel10k (`powerlevel10k/powerlevel10k`); repo stores config as `dotfiles/zshrc/p10k.zsh`, linked by `make zsh` to `~/.p10k.zsh`.
@@ -156,6 +157,15 @@ The catppuccin repo is `catppuccin/tmux`, which TPM clones to `~/.tmux/plugins/t
 - `set -ag terminal-overrides ",*256col*:RGB"` advertises truecolor.
 - `set -g focus-events on` is required for nvim autoread.
 - tmux-sensible was removed; defaults are set explicitly.
+
+## Herdr config (`dotfiles/herdr/config.toml`)
+
+- herdr is a terminal workspace manager for AI coding agents, used inside Ghostty in place of tmux. Only `config.toml` is linked to `~/.config/herdr/config.toml` by `make dot_config` (multiplexer category); that directory also holds sockets, logs, and session state, so never link the whole directory.
+- Keeps herdr's default prefix `ctrl+b` and layers tmux habits on top: `alt+c` new tab, `alt+1..9` switch tab, `alt+q` close pane, `alt+z` zoom, `prefix s` split down, `prefix r` reload config, `prefix ctrl+c` new workspace, `prefix Tab` / `prefix shift+Tab` cycle workspaces. `prefix d` detaches and `prefix ,` renames the tab. Displaced defaults: settings `prefix shift+s`, resize mode `prefix shift+r`, pane cycling unbound.
+- `alt+h/j/k/l` (and `prefix h/j/k/l`) focus herdr panes, matching tmux; Neovim does not bind these keys, so splits inside it use `<C-w>` keys.
+- Right-click opens herdr's pane menu (no plain right-click paste option); Shift+right-click reaches Ghostty's `right-click-action = paste`.
+- Validate with `herdr config check`; apply with `herdr server reload-config`. Agent integrations (`herdr integration install <agent>`) write hooks into agent configs such as `dotfiles/claude/settings.json` with absolute home paths.
+- Do not run tmux inside a herdr pane: agents in it are not detected, and both use the `C-b` prefix.
 
 ## Neovim config (`dotfiles/nvim/`)
 

@@ -112,6 +112,8 @@ dot_config: ## Install dot configs (editor / terminal / multiplexer / coding-age
 	$(LN_DIR) $(DOTFILES)/ghostty $(HOME)/.config/ghostty
 	$(LN_DIR) $(DOTFILES)/wezterm $(HOME)/.config/wezterm
 	@echo ">>> multiplexer"
+	@mkdir -p $(HOME)/.config/herdr
+	$(LN_FILE) $(DOTFILES)/herdr/config.toml $(HOME)/.config/herdr/config.toml
 	$(LN_DIR) $(DOTFILES)/tmux $(HOME)/.config/tmux
 	@echo ">>> coding-agent"
 	@mkdir -p $(HOME)/.claude $(HOME)/.codex $(HOME)/.config/opencode $(HOME)/.pi/agent/extensions

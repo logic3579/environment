@@ -229,6 +229,18 @@ if command -v colima &>/dev/null; then
 fi
 
 # -------------------------
+# herdr
+# -------------------------
+if command -v herdr &>/dev/null; then
+    _herdr_cache="$HOME/.cache/zsh-herdr-completion"
+    [[ -d ${_herdr_cache:h} ]] || mkdir -p ${_herdr_cache:h}
+    if [[ ! -s "$_herdr_cache" ]] || [[ -n "$(find "$_herdr_cache" -mtime +7 -print 2>/dev/null)" ]]; then
+        herdr completion zsh > "$_herdr_cache"
+    fi
+    source "$_herdr_cache"
+fi
+
+# -------------------------
 # Database CLI
 # -------------------------
 [[ -n "${HOMEBREW_PREFIX:-}" && -d "$HOMEBREW_PREFIX/opt/mysql-client/bin" ]] && export PATH="$HOMEBREW_PREFIX/opt/mysql-client/bin:$PATH"
