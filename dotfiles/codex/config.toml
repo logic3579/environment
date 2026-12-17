@@ -34,6 +34,7 @@ status_line = [
   "git-branch",
   "context-used",
   "five-hour-limit",
+  "weekly-limit",
 ]
 status_line_use_colors = true
 
