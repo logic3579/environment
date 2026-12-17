@@ -59,7 +59,8 @@ main() {
         return 0
     fi
 
-    read -r -p "Change login shell from $current to $target? [y/N] " answer
+    # EOF (Ctrl-D) counts as "no"
+    read -r -p "Change login shell from $current to $target? [y/N] " answer || answer=""
     case "$answer" in
     [yY] | [yY][eE][sS])
         chsh -s "$target"

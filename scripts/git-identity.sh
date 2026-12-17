@@ -23,11 +23,12 @@ prompt_value() {
     local key="$1" label="$2" current value
     current="$(get_value "$key")"
     while :; do
+        # EOF (Ctrl-D) aborts instead of re-prompting forever
         if [[ -n "$current" ]]; then
-            read -r -p "$label [$current]: " value
+            read -r -p "$label [$current]: " value || { echo >&2; echo ">>> Aborted: no input for $label." >&2; return 1; }
             value="${value:-$current}"
         else
-            read -r -p "$label: " value
+            read -r -p "$label: " value || { echo >&2; echo ">>> Aborted: no input for $label." >&2; return 1; }
         fi
         if [[ -z "$value" ]]; then
             echo "$label must not be empty." >&2
