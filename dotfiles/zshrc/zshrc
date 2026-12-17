@@ -80,11 +80,14 @@ if [[ -n "${HOMEBREW_PREFIX:-}" && -d "$HOMEBREW_PREFIX/opt" &&
     for _docker_plugin in compose buildx; do
         _docker_source="$HOMEBREW_PREFIX/opt/docker-$_docker_plugin/bin/docker-$_docker_plugin"
         [[ -x "$_docker_source" ]] || continue
+        _docker_target="$HOME/.docker/cli-plugins/docker-$_docker_plugin"
+        # Skip when already linked: concurrent shell starts (e.g. restored panes) race on ln.
+        [[ "$(readlink "$_docker_target" 2>/dev/null)" == "$_docker_source" ]] && continue
 
         [[ -d "$HOME/.docker/cli-plugins" ]] || mkdir -p "$HOME/.docker/cli-plugins"
-        ln "${_docker_link_flags[@]}" "$_docker_source" "$HOME/.docker/cli-plugins/docker-$_docker_plugin"
+        ln "${_docker_link_flags[@]}" "$_docker_source" "$_docker_target" 2>/dev/null || true
     done
-    unset _docker_plugin _docker_source _docker_link_flags
+    unset _docker_plugin _docker_source _docker_target _docker_link_flags
 fi
 
 # -------------------------
@@ -157,7 +160,8 @@ if command -v kubectl &>/dev/null; then
     _kc_cache="$HOME/.cache/zsh-kubectl-completion"
     [[ -d ${_kc_cache:h} ]] || mkdir -p ${_kc_cache:h}
     if [[ ! -s "$_kc_cache" ]] || [[ -n "$(find "$_kc_cache" -mtime +7 -print 2>/dev/null)" ]]; then
-        kubectl completion zsh > "$_kc_cache"
+        # Write to a temp file and rename so concurrent shells never source a partial cache.
+        kubectl completion zsh > "$_kc_cache.$$" && mv -f "$_kc_cache.$$" "$_kc_cache" || rm -f "$_kc_cache.$$"
     fi
     source "$_kc_cache"
     alias k=kubectl
@@ -171,7 +175,8 @@ if command -v helm &>/dev/null; then
     _helm_cache="$HOME/.cache/zsh-helm-completion"
     [[ -d ${_helm_cache:h} ]] || mkdir -p ${_helm_cache:h}
     if [[ ! -s "$_helm_cache" ]] || [[ -n "$(find "$_helm_cache" -mtime +7 -print 2>/dev/null)" ]]; then
-        helm completion zsh > "$_helm_cache"
+        # Write to a temp file and rename so concurrent shells never source a partial cache.
+        helm completion zsh > "$_helm_cache.$$" && mv -f "$_helm_cache.$$" "$_helm_cache" || rm -f "$_helm_cache.$$"
     fi
     source "$_helm_cache"
     alias h=helm
@@ -199,7 +204,8 @@ if command -v cf &>/dev/null; then
     _cf_cache="$HOME/.cache/zsh-cf-completion"
     [[ -d ${_cf_cache:h} ]] || mkdir -p ${_cf_cache:h}
     if [[ ! -s "$_cf_cache" ]] || [[ -n "$(find "$_cf_cache" -mtime +7 -print 2>/dev/null)" ]]; then
-        cf complete zsh > "$_cf_cache"
+        # Write to a temp file and rename so concurrent shells never source a partial cache.
+        cf complete zsh > "$_cf_cache.$$" && mv -f "$_cf_cache.$$" "$_cf_cache" || rm -f "$_cf_cache.$$"
     fi
     source "$_cf_cache"
 fi
@@ -211,7 +217,8 @@ if command -v limactl &>/dev/null; then
     _limactl_cache="$HOME/.cache/zsh-limactl-completion"
     [[ -d ${_limactl_cache:h} ]] || mkdir -p ${_limactl_cache:h}
     if [[ ! -s "$_limactl_cache" ]] || [[ -n "$(find "$_limactl_cache" -mtime +7 -print 2>/dev/null)" ]]; then
-        limactl completion zsh > "$_limactl_cache"
+        # Write to a temp file and rename so concurrent shells never source a partial cache.
+        limactl completion zsh > "$_limactl_cache.$$" && mv -f "$_limactl_cache.$$" "$_limactl_cache" || rm -f "$_limactl_cache.$$"
     fi
     source "$_limactl_cache"
 fi
@@ -223,7 +230,8 @@ if command -v colima &>/dev/null; then
     _colima_cache="$HOME/.cache/zsh-colima-completion"
     [[ -d ${_colima_cache:h} ]] || mkdir -p ${_colima_cache:h}
     if [[ ! -s "$_colima_cache" ]] || [[ -n "$(find "$_colima_cache" -mtime +7 -print 2>/dev/null)" ]]; then
-        colima completion zsh > "$_colima_cache"
+        # Write to a temp file and rename so concurrent shells never source a partial cache.
+        colima completion zsh > "$_colima_cache.$$" && mv -f "$_colima_cache.$$" "$_colima_cache" || rm -f "$_colima_cache.$$"
     fi
     source "$_colima_cache"
 fi
@@ -235,7 +243,8 @@ if command -v herdr &>/dev/null; then
     _herdr_cache="$HOME/.cache/zsh-herdr-completion"
     [[ -d ${_herdr_cache:h} ]] || mkdir -p ${_herdr_cache:h}
     if [[ ! -s "$_herdr_cache" ]] || [[ -n "$(find "$_herdr_cache" -mtime +7 -print 2>/dev/null)" ]]; then
-        herdr completion zsh > "$_herdr_cache"
+        # Write to a temp file and rename so concurrent shells never source a partial cache.
+        herdr completion zsh > "$_herdr_cache.$$" && mv -f "$_herdr_cache.$$" "$_herdr_cache" || rm -f "$_herdr_cache.$$"
     fi
     source "$_herdr_cache"
 fi
