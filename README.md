@@ -166,7 +166,6 @@ Files under `appfiles/` are manual backups — restore by importing or copying t
 | `scripts/git-identity.sh`      | Prompt for Git user.name / user.email (`-f` to re-enter) |
 | `scripts/helm-middleware.sh`   | Helm middleware utility            |
 | `scripts/init.sh`              | One-time machine init: system prerequisites, Homebrew, Git identity, Brewfile choice |
-| `scripts/herdr-layout.sh`      | Recreate herdr workspace/tab layout   |
 | `scripts/link.sh`              | Idempotent symlink; backs up existing real files / dirs |
 | `scripts/login-shell.sh`       | Offer to switch the login shell (default zsh) via chsh |
 | `scripts/trash.sh`             | Safe delete — move to system Trash |
