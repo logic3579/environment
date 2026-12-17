@@ -18,6 +18,8 @@ brew "go"
 brew "gopls"
 # Kubernetes package manager
 brew "helm"
+# Agent multiplexer that lives in your terminal
+brew "herdr"
 # C/C++ and Java libraries for Unicode and globalization
 brew "icu4c@78"
 # Lightweight and flexible command-line JSON processor
@@ -36,6 +38,10 @@ brew "tree-sitter"
 brew "neovim"
 # Manage multiple Node.js versions
 brew "nvm"
+# Search tool like grep and The Silver Searcher
+brew "ripgrep"
+# AI coding agent, built for the terminal
+brew "opencode"
 # CLI for Postgres with auto-completion and syntax highlighting
 brew "pgcli"
 # AI agent toolkit
@@ -48,8 +54,6 @@ brew "python-lsp-server"
 brew "python@3.14"
 # Rsync for cloud storage
 brew "rclone"
-# Search tool like grep and The Silver Searcher
-brew "ripgrep"
 # CLI proxy to minimize LLM token consumption
 brew "rtk"
 # Extremely fast Python linter, written in Rust
@@ -94,6 +98,7 @@ brew "oven-sh/bun/bun", trusted: true
 cask "claude-code"
 # OpenAI's coding agent that runs in your terminal
 cask "codex"
+# JetBrains Mono patched with Nerd Fonts developer icons
 cask "font-jetbrains-mono-nerd-font"
 # Set of tools to manage resources and applications hosted on Google Cloud
 cask "gcloud-cli"
