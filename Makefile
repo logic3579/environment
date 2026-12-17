@@ -51,10 +51,17 @@ endef
 
 # BREW_ENV precedence: command line / environment > saved .brew-env > prompt (once) > default.
 # scripts/brew-env.sh owns the per-host environment list. Resolved lazily and
-# only once, so only targets that use it can prompt.
+# only once, so only targets that use it can prompt. Dry runs (make -n / --dry-run /
+# --just-print, which put `n` in MAKEFLAGS' first word) use the read-only preview:
+# they never prompt or save .brew-env.
+DRY_RUN := $(findstring n,$(firstword -$(MAKEFLAGS)))
 ifeq ($(origin BREW_ENV),undefined)
-    BREW_ENV = $(eval BREW_ENV := $$(shell $(SCRIPTS)/brew-env.sh))$(BREW_ENV)
     BREW_ENV_PREVIEW = $(eval BREW_ENV_PREVIEW := $$(shell $(SCRIPTS)/brew-env.sh -n))$(BREW_ENV_PREVIEW)
+    ifeq ($(DRY_RUN),)
+        BREW_ENV = $(eval BREW_ENV := $$(shell $(SCRIPTS)/brew-env.sh))$(BREW_ENV)
+    else
+        BREW_ENV = $(BREW_ENV_PREVIEW)
+    endif
 else
     BREW_ENV_PREVIEW = $(BREW_ENV)
 endif

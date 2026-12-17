@@ -77,4 +77,5 @@ The environment must still be valid for the host OS; dump flags follow the host
 OS even when the file path is overridden.
 
 Use `make test` to inspect resolved variables, or `make -n brew_install` / `make -n brew_dump`
-to preview commands. These also accept `BREW_ENV` and `BREWFILE` overrides.
+to preview commands. Previews never prompt or save `.brew-env`: without a saved choice they show the
+default environment. These also accept `BREW_ENV` and `BREWFILE` overrides.
