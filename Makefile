@@ -2,6 +2,7 @@
 
 APPFILES := $(CURDIR)/appfiles
 DOTFILES := $(CURDIR)/dotfiles
+SCRIPTS := $(CURDIR)/scripts
 OS_NAME := $(shell uname -s)
 SHELL := /bin/bash
 
@@ -14,11 +15,11 @@ ifeq ($(OS_NAME),Linux)
     # PKG_INSTALLED succeeds when package $$p is installed (used in a recipe loop)
     ifneq ($(strip $(shell grep -i debian /etc/*release 2>/dev/null)),)
         PACKAGE_CMD := sudo apt install -y
-        BOOTSTRAP_PKGS := build-essential procps curl file git fontconfig
+        BOOTSTRAP_PKGS := build-essential procps curl file git fontconfig zsh
         PKG_INSTALLED = [ "$$(dpkg-query -W -f='$${db:Status-Status}' "$$p" 2>/dev/null)" = installed ]
     else ifneq ($(strip $(shell grep -i fedora /etc/*release 2>/dev/null)),)
         PACKAGE_CMD := sudo dnf install -y
-        BOOTSTRAP_PKGS := gcc gcc-c++ make procps-ng curl file git fontconfig
+        BOOTSTRAP_PKGS := gcc gcc-c++ make procps-ng curl file git fontconfig zsh
         PKG_INSTALLED = rpm -q --quiet "$$p"
     else
         $(error Unsupported operating system: $(OS_NAME))
@@ -52,8 +53,8 @@ endif
 BREWFILE ?= $(CURDIR)/homebrew/Brewfile-$(BREW_ENV)
 
 
-.PHONY: all application clean brew_install brew_dump test bootstrap dot_config bash zsh help
-all: test brew_install dot_config clean ## Step: test brew_install dot_config clean
+.PHONY: all application clean brew_install brew_dump test bootstrap git_config dot_config bash zsh help
+all: test bootstrap git_config brew_install dot_config clean ## Step: test bootstrap git_config brew_install dot_config clean
 
 bootstrap: ## Install Homebrew and Linux bootstrap packages
 	@echo "##### Bootstrap start #####"
@@ -74,6 +75,13 @@ endif
 		/bin/bash -c "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"; \
 	fi
 	@echo "##### Bootstrap end   #####"
+
+git_config: ## Install git config (global ignore / identity prompt)
+	@echo "##### Install git_config start #####"
+	@mkdir -p $(HOME)/.config/git
+	$(LN_FILE) $(DOTFILES)/git/ignore $(HOME)/.config/git/ignore
+	@$(SCRIPTS)/git-identity.sh
+	@echo "##### Install git_config end   #####"
 
 brew_install: bootstrap ## Install packages from the selected Brewfile
 	@echo "##### Install package start #####"
@@ -145,7 +153,7 @@ zsh: ## Install oh-my-zsh, Powerlevel10k, and link ~/.zshrc / ~/.p10k.zsh
 	@if [ -d $(HOME)/.oh-my-zsh ]; then \
 		echo "oh-my-zsh already installed"; \
 	else \
-		sh -c "$$(curl -fsSL https://install.ohmyz.sh/)"; \
+		sh -c "$$(curl -fsSL https://install.ohmyz.sh/)" "" --unattended; \
 	fi
 	@test -d "$${ZSH_CUSTOM:-$$HOME/.oh-my-zsh/custom}/themes/powerlevel10k" || \
 		git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "$${ZSH_CUSTOM:-$$HOME/.oh-my-zsh/custom}/themes/powerlevel10k"
@@ -157,6 +165,7 @@ zsh: ## Install oh-my-zsh, Powerlevel10k, and link ~/.zshrc / ~/.p10k.zsh
 	$(LN_FILE) $(DOTFILES)/zshrc/p10k.zsh $(HOME)/.p10k.zsh
 	@[ ! -L $(HOME)/.zshrc ] || rm -f $(HOME)/.zshrc
 	$(LN_FILE) $(DOTFILES)/zshrc/zshrc $(HOME)/.zshrc
+	@$(SCRIPTS)/login-shell.sh zsh
 	@echo "##### Install oh-my-zsh end   #####"
 	@echo ">>> Please run 'source ~/.zshrc' to apply changes."
 

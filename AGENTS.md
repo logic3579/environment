@@ -15,12 +15,13 @@ This is the sole project convention file for all AI agents. Maintain project-spe
 
 ```bash
 make            # default: display help
-make all        # test → brew_install → dot_config → clean (packages + editor/terminal/agent configs)
+make all        # test → bootstrap → git_config → brew_install → dot_config → clean (packages + git + editor/terminal/agent configs)
 make bootstrap  # Homebrew and Linux bootstrap packages (installs only missing ones via sudo)
 make test       # print resolved Makefile variables (also CI verification)
 make brew_install # bootstrap → brew bundle (BREW_ENV=macos|macos-work|linux-common; override: BREWFILE=path)
 make brew_dump  # overwrite selected environment snapshot; Linux/WSL adds --no-winget
-make zsh        # oh-my-zsh + Powerlevel10k + plugins + symlink ~/.zshrc ~/.p10k.zsh
+make git_config # link ~/.config/git/ignore; prompt for ~/.gitconfig user.name / user.email when unset (scripts/git-identity.sh)
+make zsh        # oh-my-zsh (--unattended) + Powerlevel10k + plugins + symlink ~/.zshrc ~/.p10k.zsh; offer chsh (scripts/login-shell.sh)
 make bash       # oh-my-bash + symlink ~/.bashrc
 make dot_config # symlink editor/terminal/multiplexer/coding-agent configs + editor plugins
 make help       # list targets with ## descriptions
@@ -39,6 +40,7 @@ make clean      # remove broken symlinks in ~/.config
 │   ├── Brewfile-macos-work      # Homebrew packages (Work environment, macOS)
 │   └── Brewfile-linux-common    # Full Linux/WSL Homebrew bundle
 ├── dotfiles/
+│   ├── git/ignore           # Global gitignore → ~/.config/git/ignore
 │   ├── tmux/tmux.conf       # tmux config (prefix: default C-b)
 │   ├── herdr/config.toml    # herdr agent multiplexer config (prefix: default ctrl+b)
 │   ├── nvim/                # Neovim config (lazy.nvim plugin manager)
@@ -66,7 +68,9 @@ make clean      # remove broken symlinks in ~/.config
 ├── scripts/
 │   ├── trash.sh             # Safe delete (move to system trash)
 │   ├── generate-secret.sh   # Random password + SHA256 / JWT HMAC secret generator
+│   ├── git-identity.sh      # Prompt for per-machine Git user.name / user.email
 │   ├── herdr-layout.sh      # Recreate herdr workspaces/tabs on a running server
+│   ├── login-shell.sh       # Offer to chsh to zsh (or another /etc/shells entry)
 │   ├── helm-middleware.sh   # Helm middleware utility
 │   ├── decorate-requests.py # Incomplete requests API-wrapper example
 │   └── getcdn-realip.go     # Cloudflare/CloudFront IP-range snapshot utility
@@ -106,13 +110,14 @@ make clean      # remove broken symlinks in ~/.config
 - Dump only the current machine’s environment; Linux/WSL must use `--no-winget`. Dump overwrites the selected file: inspect the diff before committing. `brew_dump` must not bootstrap or install packages.
 - Commands and maintenance details: [homebrew/README.md](homebrew/README.md).
 - Shared packages exist independently in each file (no shared base).
-- **Linux bootstrap layer** (`make bootstrap`): system pkgs required to install Homebrew itself plus font infra — Debian uses `build-essential procps curl file git fontconfig`, Fedora uses `gcc gcc-c++ make procps-ng curl file git fontconfig`. Everything beyond bootstrap (tmux, neovim, fzf, ripgrep, …) goes through `Brewfile-linux-common`. The Makefile and current Brewfiles do not install `zsh`; provision it with the system package manager before `make zsh` on Linux.
+- **Linux bootstrap layer** (`make bootstrap`): system pkgs required to install Homebrew itself plus font infra — Debian uses `build-essential procps curl file git fontconfig zsh`, Fedora uses `gcc gcc-c++ make procps-ng curl file git fontconfig zsh`. Everything beyond bootstrap (tmux, neovim, fzf, ripgrep, …) goes through `Brewfile-linux-common`. zsh comes from the system package manager (not Homebrew) so it lives in `/etc/shells` and can be a login shell.
 
 ## Makefile symlink conventions
 
 - `$(LN_DIR)` = `ln -svF` (macOS) or `ln -svfn` (Linux) — for directory symlinks.
 - `$(LN_FILE)` = `ln -svf` on both platforms — for file symlinks.
 - Shell rc targets remove existing managed symlinks before relinking (`~/.zshrc`, `~/.p10k.zsh`, `~/.bashrc`) so old file-to-directory migrations do not make `ln` treat the target as a directory.
+- Interactive prompts (reading input, TTY checks, validation) live in `scripts/*.sh`, where ShellCheck covers them; targets only call the script. Scripts must not block non-TTY runs: report what is missing and exit 0 unless the step cannot continue.
 - New targets follow `dot_config`:
   - `##` description uses `Install <name> (item1 / item2 / ...)`.
   - Open with `@echo "##### Install <name> start #####"`; close with `@echo "##### Install <name> end   #####"` (three spaces after `end` align the banners).
@@ -250,7 +255,9 @@ Format-on-save has a 500 ms timeout with LSP fallback. `<leader>cf` calls Confor
 ## Utility scripts and manual files
 
 - `generate-secret.sh`: default/password mode keeps the 13-character default and SHA256 checksum; lengths are 1–4096. `jwt` uses OpenSSL with HS256/384/512 (32/48/64 random bytes), `--format base64url|hex`, and `--raw` for a single secret line. Default JWT output is unpadded Base64URL. Password checksums are not password-storage hashes. Preserve legacy numeric length calls and nonzero errors for invalid arguments.
+- `git-identity.sh`: writes only `user.name` / `user.email` via `git config --file ~/.gitconfig` (never `--global`, which could write through the repo-linked XDG file). Skips when both are set; `-f` re-prompts with current values as defaults; non-TTY runs warn and exit 0 so `make all` never blocks. Shared Git settings belong in the repo; per-machine identity stays in `~/.gitconfig`.
 - `herdr-layout.sh`: recreates the herdr workspace/tab layout declared in its `LAYOUT` table (`$HOME`-relative, single-pane tabs) through the herdr CLI; requires a running herdr server and `jq`. Workspaces whose label exists are skipped; `-n` dry-runs, `-s NAME` targets a named session. It replaces syncing `~/.config/herdr/session.json`, which is per-machine runtime state (absolute paths, agent session IDs) and must not be linked or committed.
+- `login-shell.sh`: picks the first `zsh` path listed in `/etc/shells`, reads the real login shell (`dscl` on macOS, `getent` on Linux), and asks before `chsh`. Non-TTY runs only print the command; a missing `chsh` fails with an install hint.
 - `trash.sh`: moves files to `~/.Trash` on macOS or `${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files` on Linux. Linux mode does not write `.trashinfo` metadata; it is a move helper, not a complete desktop trash implementation.
 - `helm-middleware.sh`: operates on the preconfigured `my-repo` Helm repository, namespaces `dev/test/uat`, and middleware `kafka/redis/redis-cluster/rocketmq`. Install/uninstall affect the selected Kubernetes cluster.
 - `decorate-requests.py` is an incomplete requests API-wrapper example with an existing syntax error in `action_post`, not a runnable utility. `getcdn-realip.go` fetches provider IP ranges, reads/writes `realip.json` in the working directory, and appends `all.log`; it requires initialized JSON and contains placeholder integration settings. CI does not validate Python or Go scripts.

@@ -14,11 +14,11 @@ Personal dotfiles, Homebrew packages, application configs, and utility scripts. 
 Running `make` without a target displays help. Use `make all` to bootstrap the machine.
 
 ```bash
-# macOS / Linux — bootstrap deps, install Homebrew packages, link dotfiles, clean
+# macOS / Linux — bootstrap deps, set git identity (prompt), install Homebrew packages, link dotfiles, clean
 make all
 
 # Pick your shell framework
-make zsh        # oh-my-zsh + plugins, link ~/.zshrc
+make zsh        # oh-my-zsh + plugins, link ~/.zshrc, offer to switch login shell
 make bash       # oh-my-bash, link ~/.bashrc
 ```
 
@@ -35,13 +35,14 @@ Run `make help` for the live list. Current targets:
 
 | Target                | Description                                                                |
 | --------------------- | -------------------------------------------------------------------------- |
-| `all`                 | `test` → `brew_install` → `dot_config` → `clean`                                |
+| `all`                 | `test` → `bootstrap` → `git_config` → `brew_install` → `dot_config` → `clean` |
 | `brew_install`        | Install packages via `brew bundle` (Brewfile-macos on macOS, Brewfile-linux-common on Linux) |
 | `brew_dump`           | Export installed packages to the selected Brewfile (overwrite)             |
-| `bootstrap`           | Install Homebrew + bootstrap system packages on Linux, skipping ones already installed (build tools, fontconfig, …) |
+| `bootstrap`           | Install Homebrew + bootstrap system packages on Linux, skipping ones already installed (build tools, fontconfig, zsh, …) |
+| `git_config`          | Link `~/.config/git/ignore`; prompt for `user.name` / `user.email` in `~/.gitconfig` when unset |
 | `dot_config`          | Symlink editor / terminal / multiplexer / coding-agent configs; install editor plugins |
 | `bash`                | Install oh-my-bash, link `~/.bashrc`                                       |
-| `zsh`                 | Install oh-my-zsh + Powerlevel10k + plugins, link `~/.zshrc` and `~/.p10k.zsh` |
+| `zsh`                 | Install oh-my-zsh + Powerlevel10k + plugins, link `~/.zshrc` and `~/.p10k.zsh`, offer `chsh` to zsh |
 | `clean`               | Remove broken symlinks under `~/.config`                                   |
 | `test`                | Print resolved Makefile variables                                          |
 
@@ -55,6 +56,7 @@ Run `make help` for the live list. Current targets:
 │   ├── Brewfile-macos-work      # Work environment — DevOps tooling (macOS)
 │   └── Brewfile-linux-common    # Linux / WSL environment snapshot
 ├── dotfiles/               # Symlinked to ~/.config/ or $HOME
+│   ├── git/                # Global gitignore → ~/.config/git/ignore (identity is prompted, not stored)
 │   ├── tmux/               # tmux.conf — prefix C-b (default), catppuccin macchiato
 │   ├── herdr/              # herdr agent multiplexer — config.toml, tmux-style keys
 │   ├── nvim/               # Neovim — lazy.nvim, LSP, treesitter, fzf-lua
@@ -139,8 +141,10 @@ Files under `appfiles/` are manual backups — restore by importing or copying t
 | `scripts/decorate-requests.py` | Incomplete requests API-wrapper example           |
 | `scripts/generate-secret.sh`   | Random password + SHA256 / JWT secret |
 | `scripts/getcdn-realip.go`     | Snapshot Cloudflare/CloudFront IP ranges       |
+| `scripts/git-identity.sh`      | Prompt for Git user.name / user.email (`-f` to re-enter) |
 | `scripts/helm-middleware.sh`   | Helm middleware utility            |
 | `scripts/herdr-layout.sh`      | Recreate herdr workspace/tab layout   |
+| `scripts/login-shell.sh`       | Offer to switch the login shell (default zsh) via chsh |
 | `scripts/trash.sh`             | Safe delete — move to system Trash |
 
 ## Project Conventions
