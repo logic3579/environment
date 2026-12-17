@@ -57,7 +57,7 @@ Run `make help` for the live list. Current targets:
 │   └── Brewfile-linux-common    # Linux / WSL environment snapshot
 ├── dotfiles/               # Symlinked to ~/.config/ or $HOME
 │   ├── git/                # Global gitignore → ~/.config/git/ignore (identity is prompted, not stored)
-│   ├── tmux/               # tmux.conf — prefix C-b (default), catppuccin macchiato
+│   ├── tmux/               # tmux.conf — prefix C-z, catppuccin macchiato
 │   ├── herdr/              # herdr agent multiplexer — config.toml, tmux-style keys
 │   ├── nvim/               # Neovim — lazy.nvim, LSP, treesitter, fzf-lua
 │   │   ├── init.lua        # Entry point — native require

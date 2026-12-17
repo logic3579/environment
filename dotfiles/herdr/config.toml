@@ -5,10 +5,12 @@ name = "tokyo-night"
 auto_switch = false
 
 # ------------------------------------------------------------------------------
-# Keys: herdr default prefix (ctrl+b) kept; tmux habits layered on top.
+# Keys: prefix ctrl+z (matches tmux); tmux habits layered on top.
 # tmux mapping: session -> workspace, window -> tab, pane -> pane.
 # ------------------------------------------------------------------------------
 [keys]
+prefix = "ctrl+z"
+
 # tmux `prefix d` detach / `prefix ,` rename-window (tab).
 detach = "prefix+d"
 rename_tab = "prefix+comma"
