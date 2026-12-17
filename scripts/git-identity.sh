@@ -58,7 +58,7 @@ main() {
     done
 
     if ! command -v git >/dev/null 2>&1; then
-        echo "git not found; run 'make bootstrap' first." >&2
+        echo "git not found; run scripts/init.sh first." >&2
         return 1
     fi
 

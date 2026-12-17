@@ -7,18 +7,41 @@ icon: bullseye-arrow
 
 [![make-test](https://github.com/logic3579/environment/actions/workflows/make-test.yml/badge.svg)](https://github.com/logic3579/environment/actions/workflows/make-test.yml)
 
-Personal dotfiles, Homebrew packages, application configs, and utility scripts. Driven by a single `Makefile` — bootstrap a fresh machine (macOS / Debian / Fedora) with a few targets.
+Personal dotfiles, Homebrew packages, application configs, and utility scripts. A one-time `scripts/init.sh` prepares a fresh machine (macOS / Debian / Fedora); the `Makefile` then installs packages and links configs, unattended and safe to re-run.
 
 ## Quick Start
 
-Running `make` without a target displays help. Use `make all` to bootstrap the machine.
+### New machine
+
+1. Get `git`:
+   - macOS: `xcode-select --install` (Command Line Tools also provide `make`)
+   - Debian / Ubuntu: `sudo apt install -y git` · Fedora: `sudo dnf install -y git`
+2. Clone this repository and run the one-time init as a regular user with sudo:
 
 ```bash
-# macOS / Linux — bootstrap deps, set git identity (prompt), install Homebrew packages, link dotfiles, clean
+git clone https://github.com/logic3579/environment.git ~/Projects/environment
+cd ~/Projects/environment
+scripts/init.sh --all   # one command: prepare, then make all + make zsh
+# or: scripts/init.sh   # prepare only, then follow its printed next steps
+```
+
+`init.sh` installs system prerequisites (Linux: build tools, `make`, `git`, `fontconfig`, `zsh`), installs Homebrew, then asks everything up front: Git identity, on macOS the Homebrew environment (`macos` / `macos-work`), and whether to make zsh the login shell. Re-running it skips what is done. Without `--all`, run the printed next steps yourself:
+
+```bash
+eval "$(<brew path> shellenv)"   # put brew on PATH in this shell (printed by init.sh)
+make all                          # Homebrew packages + dotfiles, unattended
+make zsh                          # shell framework
+```
+
+### Day to day
+
+Running `make` without a target displays help. `make all` re-syncs packages and links; it never prompts once `init.sh` has run.
+
+```bash
 make all
 
 # Pick your shell framework
-make zsh        # oh-my-zsh + plugins, link ~/.zshrc, offer to switch login shell
+make zsh        # oh-my-zsh + plugins, link ~/.zshrc (login shell is offered by init.sh)
 make bash       # oh-my-bash (unattended), link ~/.bashrc
 ```
 
@@ -35,14 +58,12 @@ Run `make help` for the live list. Current targets:
 
 | Target                | Description                                                                |
 | --------------------- | -------------------------------------------------------------------------- |
-| `all`                 | `test` → `bootstrap` → `git_config` → `brew_install` → `dot_config` → `clean` |
+| `all`                 | `test` → `brew_install` → `dot_config` → `clean` (run `scripts/init.sh` once first) |
 | `brew_install`        | Install packages via `brew bundle` (Brewfile-macos on macOS, Brewfile-linux-common on Linux) |
 | `brew_dump`           | Export installed packages to the selected Brewfile (overwrite)             |
-| `bootstrap`           | Install Homebrew + bootstrap system packages on Linux, skipping ones already installed (build tools, fontconfig, zsh, …) |
-| `git_config`          | Link `~/.config/git/ignore`; prompt for `user.name` / `user.email` in `~/.gitconfig` when unset |
-| `dot_config`          | Symlink editor / terminal / multiplexer / coding-agent configs; install editor plugins |
+| `dot_config`          | Symlink editor / git ignore / terminal / multiplexer / coding-agent configs; install editor plugins |
 | `bash`                | Install oh-my-bash, link `~/.bashrc`                                       |
-| `zsh`                 | Install oh-my-zsh + Powerlevel10k + plugins, link `~/.zshrc` and `~/.p10k.zsh`, offer `chsh` to zsh |
+| `zsh`                 | Install oh-my-zsh + Powerlevel10k + plugins, link `~/.zshrc` and `~/.p10k.zsh` |
 | `clean`               | Remove broken symlinks under `~/.config`                                   |
 | `test`                | Print resolved Makefile variables                                          |
 
@@ -144,6 +165,7 @@ Files under `appfiles/` are manual backups — restore by importing or copying t
 | `scripts/getcdn-realip.go`     | Snapshot Cloudflare/CloudFront IP ranges       |
 | `scripts/git-identity.sh`      | Prompt for Git user.name / user.email (`-f` to re-enter) |
 | `scripts/helm-middleware.sh`   | Helm middleware utility            |
+| `scripts/init.sh`              | One-time machine init: system prerequisites, Homebrew, Git identity, Brewfile choice |
 | `scripts/herdr-layout.sh`      | Recreate herdr workspace/tab layout   |
 | `scripts/link.sh`              | Idempotent symlink; backs up existing real files / dirs |
 | `scripts/login-shell.sh`       | Offer to switch the login shell (default zsh) via chsh |

@@ -49,14 +49,14 @@ main() {
         return 0
     fi
 
-    if ! command -v chsh >/dev/null 2>&1; then
-        echo ">>> chsh not found; install it first (Fedora: sudo dnf install /usr/bin/chsh)." >&2
-        return 1
-    fi
-
     if [[ ! -t 0 ]]; then
         echo ">>> Login shell is $current; run 'chsh -s $target' to switch."
         return 0
+    fi
+
+    if ! command -v chsh >/dev/null 2>&1; then
+        echo ">>> chsh not found; install it first (Fedora: sudo dnf install /usr/bin/chsh)." >&2
+        return 1
     fi
 
     # EOF (Ctrl-D) counts as "no"

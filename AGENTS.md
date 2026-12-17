@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Personal dotfiles, Homebrew packages, app configs, and utility scripts.
-Not a software project — a machine bootstrap repo driven by a single `Makefile`.
+Not a software project — a machine bootstrap repo: one-time `scripts/init.sh`, then a single `Makefile`.
 
 This is the sole project convention file for all AI agents. Maintain project-specific agent instructions here.
 
@@ -14,21 +14,20 @@ This is the sole project convention file for all AI agents. Maintain project-spe
 ## Commands
 
 ```bash
+scripts/init.sh # one-time, interactive: system prerequisites, Homebrew, Git identity, Brewfile choice, login shell (re-runnable; --all also runs make all + make zsh)
 make            # default: display help
-make all        # test → bootstrap → git_config → brew_install → dot_config → clean (packages + git + editor/terminal/agent configs)
-make bootstrap  # Homebrew and Linux bootstrap packages (installs only missing ones via sudo)
+make all        # test → brew_install → dot_config → clean (packages + editor/git/terminal/agent configs; unattended)
 make test       # print resolved Makefile variables (also CI verification)
-make brew_install # bootstrap → brew bundle (env saved in .brew-env, prompted once on macOS; override: BREW_ENV=… / BREWFILE=path)
+make brew_install # brew bundle (requires brew from init.sh; env from .brew-env, prompted once on macOS if init.sh did not save it; override: BREW_ENV=… / BREWFILE=path)
 make brew_dump  # overwrite selected environment snapshot; Linux/WSL adds --no-winget
-make git_config # link ~/.config/git/ignore; prompt for ~/.gitconfig user.name / user.email when unset (scripts/git-identity.sh)
-make zsh        # oh-my-zsh (--unattended) + Powerlevel10k + plugins + symlink ~/.zshrc ~/.p10k.zsh; offer chsh (scripts/login-shell.sh)
-make bash       # oh-my-bash (--unattended) + symlink ~/.bashrc
-make dot_config # symlink editor/terminal/multiplexer/coding-agent configs + editor plugins
+make zsh        # oh-my-zsh (--unattended, re-installed if ~/.oh-my-zsh lacks oh-my-zsh.sh) + Powerlevel10k + plugins + symlink ~/.zshrc ~/.p10k.zsh; prints a chsh hint if zsh is not the login shell
+make bash       # oh-my-bash (--unattended, re-installed if ~/.oh-my-bash lacks oh-my-bash.sh) + symlink ~/.bashrc
+make dot_config # symlink editor/git ignore/terminal/multiplexer/coding-agent configs + editor plugins
 make help       # list targets with ## descriptions
 make clean      # remove broken symlinks in ~/.config
 ```
 
-`make all` does not run the shell targets (`bash` / `zsh`); invoke them separately. Avoid `make -j all`: its prerequisites are not dependency-chained. Use `make -n <target>` to preview machine-changing commands.
+Fresh machine: get `git` (macOS `xcode-select --install`; Linux `apt`/`dnf install git`), clone, run `scripts/init.sh --all` (or `scripts/init.sh`, then `make all` and `make zsh`). `make all` does not run the shell targets (`bash` / `zsh`); invoke them separately. Avoid `make -j all`: its prerequisites are not dependency-chained. Use `make -n <target>` to preview machine-changing commands.
 
 ## Architecture
 
@@ -71,6 +70,7 @@ make clean      # remove broken symlinks in ~/.config
 │   ├── generate-secret.sh   # Random password + SHA256 / JWT HMAC secret generator
 │   ├── git-identity.sh      # Prompt for per-machine Git user.name / user.email
 │   ├── herdr-layout.sh      # Recreate herdr workspaces/tabs on a running server
+│   ├── init.sh              # One-time interactive machine init (prerequisites, Homebrew, Git identity, Brewfile)
 │   ├── link.sh              # Idempotent symlink: skip correct links, back up real files/dirs
 │   ├── login-shell.sh       # Offer to chsh to zsh (or another /etc/shells entry)
 │   ├── helm-middleware.sh   # Helm middleware utility
@@ -108,20 +108,23 @@ make clean      # remove broken symlinks in ~/.config
 ## Brewfile strategy
 
 - `homebrew/Brewfile-macos` — macOS default. `homebrew/Brewfile-macos-work` — DevOps extras (k8s, helm, argocd). `homebrew/Brewfile-linux-common` — full Linux/WSL bundle, including taps, formulae, supported casks, editor extensions, and language-installed tools.
-- `brew_install` and `brew_dump` share `BREW_ENV`, resolved lazily by `scripts/brew-env.sh`: command line / environment > saved `.brew-env` (git-ignored, per clone) > one-time prompt (macOS only, default `macos`) > default for non-TTY runs. Linux/WSL has only `linux-common` and never prompts. `help` / `test` use `brew-env.sh -n` and never prompt or save; `brew-env.sh -f macos macos-work` re-selects. Environments incompatible with the host OS are rejected. Explicit `BREWFILE` overrides the path and skips the environment check.
-- Dump only the current machine’s environment; Linux/WSL must use `--no-winget`. Dump overwrites the selected file: inspect the diff before committing. `brew_dump` must not bootstrap or install packages.
+- `brew_install` and `brew_dump` share `BREW_ENV`, resolved lazily by `scripts/brew-env.sh`: command line / environment > saved `.brew-env` (git-ignored, per clone) > one-time prompt (macOS only, default `macos`) > default for non-TTY runs. Linux/WSL has only `linux-common` and never prompts. `help` / `test` use `brew-env.sh -n` and never prompt or save; `brew-env.sh -f` re-selects. `brew-env.sh` owns the per-host environment list (`-l` lists, `-c ENV` validates). Environments incompatible with the host OS are rejected. Explicit `BREWFILE` overrides the path and skips the environment check.
+- Dump only the current machine’s environment; Linux/WSL must use `--no-winget`. Dump overwrites the selected file: inspect the diff before committing. `brew_dump` must not install packages.
 - Commands and maintenance details: [homebrew/README.md](homebrew/README.md).
 - Shared packages exist independently in each file (no shared base).
-- **Linux bootstrap layer** (`make bootstrap`): system pkgs required to install Homebrew itself plus font infra — Debian uses `build-essential procps curl file git fontconfig zsh`, Fedora uses `gcc gcc-c++ make procps-ng curl file git fontconfig zsh`. Everything beyond bootstrap (tmux, neovim, fzf, ripgrep, …) goes through `Brewfile-linux-common`. zsh comes from the system package manager (not Homebrew) so it lives in `/etc/shells` and can be a login shell.
+- **Linux bootstrap layer** (`scripts/init.sh`, distro from `/etc/os-release` `ID`/`ID_LIKE`): system pkgs required to install Homebrew itself plus font infra — Debian uses `build-essential procps curl file git fontconfig zsh`, Fedora uses `gcc gcc-c++ make procps-ng curl file git fontconfig zsh`. Everything beyond bootstrap (tmux, neovim, fzf, ripgrep, …) goes through `Brewfile-linux-common`. zsh comes from the system package manager (not Homebrew) so it lives in `/etc/shells` and can be a login shell.
 
 ## Makefile symlink conventions
 
 - Link with `@$(LINK) SOURCE TARGET` (`scripts/link.sh`), never raw `ln`: it creates parent directories, skips a link that already points at SOURCE, replaces other symlinks, and moves a real file/directory to `TARGET.bak.<timestamp>` first. Raw `ln -sf` fails on a non-empty directory on macOS and silently nests the link inside it on GNU/Linux. A missing SOURCE fails the target.
-- Interactive prompts (reading input, TTY checks, validation) live in `scripts/*.sh`, where ShellCheck covers them; targets only call the script. Scripts must not block non-TTY runs: report what is missing and exit 0 unless the step cannot continue.
+- The Makefile exports brew's bin directory on `PATH` when `$(BREW)` exists, so recipes (e.g. `dot_config` running `nvim`) work in a shell that never ran `brew shellenv`.
+- Remote installers go through `$(call RUN_INSTALLER,...)` / `$(call SHELL_FRAMEWORK,...)`: download to a temp file and fail on download errors (never `sh -c "$(curl ...)"`, which succeeds on an empty script); a framework counts as installed only when its marker file exists, and an incomplete directory is moved to `*.bak.<timestamp>` before reinstalling (a failed move or an existing backup name stops the recipe). Assign `brew shellenv` output before `eval` so its failure is not masked.
+- `dot_config` runs `nvim --headless "+Lazy! restore" +qa`: missing plugins install at startup, then restore waits for every plugin to reach its `lazy-lock.json` commit. Restore rewrites the lockfile through the `~/.config/nvim` symlink with the pinned commits (verified: 15/15 plugins at their locked commits, second run leaves the file unchanged). Exception: lazy.nvim itself stays at its bootstrap clone (`--branch=stable` in `core/lazynvim.lua`), so a fresh machine shows a one-line `lazy.nvim` change in `lazy-lock.json`; this predates the switch to restore. Never use `Lazy! sync` there: it upgrades plugins and commits new revisions into the repo lockfile. Treesitter parser installs are async and may finish on first interactive launch.
+- First-run work and all prompts belong in `scripts/init.sh` (system packages, Homebrew, Git identity, Brewfile choice, login shell); Makefile targets assume it ran and stay unattended. The only fallback prompt is `brew-env.sh` when no `.brew-env` is saved. Interactive logic lives in `scripts/*.sh`, where ShellCheck covers it; helper scripts must not block non-TTY runs: report what is missing and exit 0 unless the step cannot continue.
 - New targets follow `dot_config`:
   - `##` description uses `Install <name> (item1 / item2 / ...)`.
   - Open with `@echo "##### Install <name> start #####"`; close with `@echo "##### Install <name> end   #####"` (three spaces after `end` align the banners).
-  - Multi-category targets print `@echo ">>> <category>"` before each group (e.g. editor / terminal / multiplexer / coding-agent).
+  - Multi-category targets print `@echo ">>> <category>"` before each group (e.g. editor / git / terminal / multiplexer / coding-agent).
   - Sort symlink rows alphabetically within each category, use Makefile variables, and omit per-row `>>> X` echoes.
 
 ## Tmux config (`dotfiles/tmux/tmux.conf`)
@@ -253,10 +256,11 @@ Format-on-save has a 500 ms timeout with LSP fallback. `<leader>cf` calls Confor
 ## Utility scripts and manual files
 
 - `generate-secret.sh`: default/password mode keeps the 13-character default and SHA256 checksum; lengths are 1–4096. `jwt` uses OpenSSL with HS256/384/512 (32/48/64 random bytes), `--format base64url|hex`, and `--raw` for a single secret line. Default JWT output is unpadded Base64URL. Password checksums are not password-storage hashes. Preserve legacy numeric length calls and nonzero errors for invalid arguments.
-- `git-identity.sh`: writes only `user.name` / `user.email` via `git config --file ~/.gitconfig` (never `--global`, which could write through the repo-linked XDG file). Skips when both are set; `-f` re-prompts with current values as defaults; non-TTY runs warn and exit 0 so `make all` never blocks. Shared Git settings belong in the repo; per-machine identity stays in `~/.gitconfig`.
+- `init.sh`: one-time interactive machine init. macOS: waits for Command Line Tools (`xcode-select --install`). Linux: when packages are missing, runs `sudo apt-get update` then `apt-get install` (Debian/Ubuntu) or `dnf install`. Then installs Homebrew if absent (installer downloaded to a temp file and run only after a complete download), runs `git-identity.sh`, `brew-env.sh` (assigned before printing so a cancel/failure stops init), and `login-shell.sh zsh` (optional: a failure, e.g. no `chsh`, only warns). Then prints next steps, or with `--all` evals `brew shellenv` (output assigned first so a failure stops init) and runs `make all` and `make zsh` itself. Refuses root (Homebrew does too) and non-TTY stdin; every step checks state first, so re-runs are safe.
+- `git-identity.sh`: writes only `user.name` / `user.email` via `git config --file ~/.gitconfig` (never `--global`, which could write through the repo-linked XDG file). Skips when both are set; `-f` re-prompts with current values as defaults; non-TTY runs warn and exit 0. Called by `init.sh`. Shared Git settings belong in the repo; per-machine identity stays in `~/.gitconfig`.
 - `herdr-layout.sh`: recreates the herdr workspace/tab layout declared in its `LAYOUT` table (`$HOME`-relative, single-pane tabs) through the herdr CLI; requires a running herdr server and `jq`. Workspaces whose label exists are skipped; `-n` dry-runs, `-s NAME` targets a named session. It replaces syncing `~/.config/herdr/session.json`, which is per-machine runtime state (absolute paths, agent session IDs) and must not be linked or committed.
-- `login-shell.sh`: picks the first `zsh` path listed in `/etc/shells`, reads the real login shell (`dscl` on macOS, `getent` on Linux), and asks before `chsh`. Non-TTY runs only print the command; a missing `chsh` fails with an install hint.
-- `brew-env.sh`: prints the resolved Homebrew environment on stdout (prompts on stderr) for Makefile `$(shell ...)`. Takes the host's supported environments as arguments, first = default. EOF at the prompt aborts without saving; an unsupported saved value fails with a hint to rerun with `-f`.
+- `login-shell.sh`: picks the first `zsh` path listed in `/etc/shells`, reads the real login shell (`dscl` on macOS, `getent` on Linux), and asks before `chsh`. Non-TTY runs only print the command; a missing `chsh` fails with an install hint. Asked by `init.sh`; `make zsh` calls it with stdin from `/dev/null`, so it only prints the `chsh` hint.
+- `brew-env.sh`: prints the resolved Homebrew environment on stdout (prompts on stderr) for Makefile `$(shell ...)`. Owns the per-host environment list (first = default). EOF at the prompt aborts without saving. Only `-f` (and saving a prompted choice) writes `.brew-env`: `-n` previews (`make test`, `make -n`) and normal resolution never write. An unsupported saved value fails with a hint to rerun with `-f` on macOS; previews and single-environment hosts (Linux) ignore it in memory with a warning. `-f` replaces the file only after a successful choice (cancel keeps it) and removes a stale file on Linux.
 - `link.sh`: see Makefile symlink conventions; prints `ok` / `link` / `backup` per row.
 - `trash.sh`: moves files to `~/.Trash` on macOS or `${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files` on Linux. Linux mode does not write `.trashinfo` metadata; it is a move helper, not a complete desktop trash implementation.
 - `helm-middleware.sh`: operates on the preconfigured `my-repo` Helm repository, namespaces `dev/test/uat`, and middleware `kafka/redis/redis-cluster/rocketmq`. Install/uninstall affect the selected Kubernetes cluster.

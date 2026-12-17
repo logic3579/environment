@@ -16,14 +16,14 @@ same Brewfile. On macOS the first run that needs it asks `macos` (default) or
 runs without a saved choice use the default and save nothing. To change it:
 
 ```bash
-scripts/brew-env.sh -f macos macos-work
+scripts/brew-env.sh -f
 ```
 
 Precedence: `BREW_ENV=…` on the command line or in the environment, then
 `.brew-env`, then the prompt. Environments incompatible with the host OS are rejected.
 `make help` and `make test` never prompt.
 
-`make brew_install` bootstraps Homebrew and required Linux system packages, then runs
+`make brew_install` requires Homebrew (installed by `scripts/init.sh`) and runs
 `brew bundle install --file="..."`. This installs and, by default, upgrades
 dependencies in the selected file.
 
