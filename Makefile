@@ -103,10 +103,9 @@ dot_config: ## Install dot configs (editor / git / terminal / multiplexer / codi
 	@test -d $(HOME)/.vim/bundle/Vundle.vim || \
 		git clone https://github.com/VundleVim/Vundle.vim.git $(HOME)/.vim/bundle/Vundle.vim
 # Lazy! restore: wait for plugins to reach lazy-lock.json revisions (missing ones are
-# installed at startup first). Unlike sync it never moves plugins past the lockfile; it does rewrite
-# the lockfile through the symlink with the pinned commits. Exception: lazy.nvim
-# itself stays at the bootstrap clone (branch stable, core/lazynvim.lua), so a fresh
-# machine shows a one-line lazy.nvim change in lazy-lock.json; later runs are clean.
+# installed at startup first; lazy.nvim itself is bootstrapped at its locked commit by
+# core/lazynvim.lua). Unlike sync it never moves plugins past the lockfile; it rewrites
+# the lockfile through the symlink with the same pinned commits, so git stays clean.
 	@if command -v nvim >/dev/null 2>&1; then \
 		nvim --headless "+Lazy! restore" +qa; \
 	else \
