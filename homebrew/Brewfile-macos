@@ -2,6 +2,8 @@ tap "anomalyco/tap", trusted: true
 tap "hashicorp/tap", trusted: true
 tap "oven-sh/bun", trusted: true
 tap "stablyai/orca", trusted: true
+# Official Amazon AWS command-line interface
+brew "awscli"
 # Language Server for Bash
 brew "bash-language-server"
 # Container runtimes on MacOS (and Linux) with minimal setup
@@ -54,6 +56,8 @@ brew "ruff"
 brew "shellcheck"
 # Autoformat shell script source code
 brew "shfmt"
+# Universal proxy platform
+brew "sing-box"
 # Opinionated Lua code formatter
 brew "stylua"
 # TOML toolkit written in Rust
