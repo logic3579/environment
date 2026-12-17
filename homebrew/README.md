@@ -6,13 +6,22 @@ snapshot of its environment; there is no shared base file.
 | Environment | Brewfile | Install | Update snapshot |
 | --- | --- | --- | --- |
 | Personal macOS | `Brewfile-macos` | `make brew_install` | `make brew_dump` |
-| Work macOS | `Brewfile-macos-work` | `make brew_install BREW_ENV=macos-work` | `make brew_dump BREW_ENV=macos-work` |
+| Work macOS | `Brewfile-macos-work` | `make brew_install` (choose `macos-work` once) | `make brew_dump` |
 | Linux / WSL | `Brewfile-linux-common` | `make brew_install` | `make brew_dump` |
 
-`BREW_ENV` defaults to `macos` on macOS and `linux-common` on Linux / WSL.
-Work Macs must explicitly select `macos-work`. Unknown environments and
-environments incompatible with the host OS are rejected.
-`make all BREW_ENV=macos-work` also selects the work snapshot during bootstrap.
+The environment is chosen once per machine and saved to `.brew-env` in the
+repository root (git-ignored), so `brew_install` and `brew_dump` always use the
+same Brewfile. On macOS the first run that needs it asks `macos` (default) or
+`macos-work`; Linux / WSL always uses `linux-common` without asking. Non-interactive
+runs without a saved choice use the default and save nothing. To change it:
+
+```bash
+scripts/brew-env.sh -f macos macos-work
+```
+
+Precedence: `BREW_ENV=…` on the command line or in the environment, then
+`.brew-env`, then the prompt. Environments incompatible with the host OS are rejected.
+`make help` and `make test` never prompt.
 
 `make brew_install` bootstraps Homebrew and required Linux system packages, then runs
 `brew bundle install --file="..."`. This installs and, by default, upgrades

@@ -18,11 +18,11 @@ make            # default: display help
 make all        # test → bootstrap → git_config → brew_install → dot_config → clean (packages + git + editor/terminal/agent configs)
 make bootstrap  # Homebrew and Linux bootstrap packages (installs only missing ones via sudo)
 make test       # print resolved Makefile variables (also CI verification)
-make brew_install # bootstrap → brew bundle (BREW_ENV=macos|macos-work|linux-common; override: BREWFILE=path)
+make brew_install # bootstrap → brew bundle (env saved in .brew-env, prompted once on macOS; override: BREW_ENV=… / BREWFILE=path)
 make brew_dump  # overwrite selected environment snapshot; Linux/WSL adds --no-winget
 make git_config # link ~/.config/git/ignore; prompt for ~/.gitconfig user.name / user.email when unset (scripts/git-identity.sh)
 make zsh        # oh-my-zsh (--unattended) + Powerlevel10k + plugins + symlink ~/.zshrc ~/.p10k.zsh; offer chsh (scripts/login-shell.sh)
-make bash       # oh-my-bash + symlink ~/.bashrc
+make bash       # oh-my-bash (--unattended) + symlink ~/.bashrc
 make dot_config # symlink editor/terminal/multiplexer/coding-agent configs + editor plugins
 make help       # list targets with ## descriptions
 make clean      # remove broken symlinks in ~/.config
@@ -62,14 +62,16 @@ make clean      # remove broken symlinks in ~/.config
 │   │   └── opencode.json
 │   ├── zshrc/               # Zsh config: zshrc + p10k.zsh (oh-my-zsh + Powerlevel10k)
 │   ├── bashrc/              # Bash config: bashrc (oh-my-bash, cross-platform: macOS + Linux)
-│   ├── pi/                 # settings.json + openai-proxy.ts
+│   ├── pi/                 # settings.json
 │   └── pgpass               # libpq password template (manual install — see README)
 ├── appfiles/                # Application config backups (manual; may include platform-specific files)
 ├── scripts/
 │   ├── trash.sh             # Safe delete (move to system trash)
+│   ├── brew-env.sh          # Resolve/save the per-machine Homebrew environment (.brew-env)
 │   ├── generate-secret.sh   # Random password + SHA256 / JWT HMAC secret generator
 │   ├── git-identity.sh      # Prompt for per-machine Git user.name / user.email
 │   ├── herdr-layout.sh      # Recreate herdr workspaces/tabs on a running server
+│   ├── link.sh              # Idempotent symlink: skip correct links, back up real files/dirs
 │   ├── login-shell.sh       # Offer to chsh to zsh (or another /etc/shells entry)
 │   ├── helm-middleware.sh   # Helm middleware utility
 │   ├── decorate-requests.py # Incomplete requests API-wrapper example
@@ -106,7 +108,7 @@ make clean      # remove broken symlinks in ~/.config
 ## Brewfile strategy
 
 - `homebrew/Brewfile-macos` — macOS default. `homebrew/Brewfile-macos-work` — DevOps extras (k8s, helm, argocd). `homebrew/Brewfile-linux-common` — full Linux/WSL bundle, including taps, formulae, supported casks, editor extensions, and language-installed tools.
-- `brew_install` and `brew_dump` share `BREW_ENV`: defaults are `macos` on macOS and `linux-common` on Linux/WSL. Work Macs must select `BREW_ENV=macos-work`. Reject environments incompatible with the host OS. Explicit `BREWFILE` overrides the path.
+- `brew_install` and `brew_dump` share `BREW_ENV`, resolved lazily by `scripts/brew-env.sh`: command line / environment > saved `.brew-env` (git-ignored, per clone) > one-time prompt (macOS only, default `macos`) > default for non-TTY runs. Linux/WSL has only `linux-common` and never prompts. `help` / `test` use `brew-env.sh -n` and never prompt or save; `brew-env.sh -f macos macos-work` re-selects. Environments incompatible with the host OS are rejected. Explicit `BREWFILE` overrides the path and skips the environment check.
 - Dump only the current machine’s environment; Linux/WSL must use `--no-winget`. Dump overwrites the selected file: inspect the diff before committing. `brew_dump` must not bootstrap or install packages.
 - Commands and maintenance details: [homebrew/README.md](homebrew/README.md).
 - Shared packages exist independently in each file (no shared base).
@@ -114,15 +116,12 @@ make clean      # remove broken symlinks in ~/.config
 
 ## Makefile symlink conventions
 
-- `$(LN_DIR)` = `ln -svF` (macOS) or `ln -svfn` (Linux) — for directory symlinks.
-- `$(LN_FILE)` = `ln -svf` on both platforms — for file symlinks.
-- Shell rc targets remove existing managed symlinks before relinking (`~/.zshrc`, `~/.p10k.zsh`, `~/.bashrc`) so old file-to-directory migrations do not make `ln` treat the target as a directory.
+- Link with `@$(LINK) SOURCE TARGET` (`scripts/link.sh`), never raw `ln`: it creates parent directories, skips a link that already points at SOURCE, replaces other symlinks, and moves a real file/directory to `TARGET.bak.<timestamp>` first. Raw `ln -sf` fails on a non-empty directory on macOS and silently nests the link inside it on GNU/Linux. A missing SOURCE fails the target.
 - Interactive prompts (reading input, TTY checks, validation) live in `scripts/*.sh`, where ShellCheck covers them; targets only call the script. Scripts must not block non-TTY runs: report what is missing and exit 0 unless the step cannot continue.
 - New targets follow `dot_config`:
   - `##` description uses `Install <name> (item1 / item2 / ...)`.
   - Open with `@echo "##### Install <name> start #####"`; close with `@echo "##### Install <name> end   #####"` (three spaces after `end` align the banners).
   - Multi-category targets print `@echo ">>> <category>"` before each group (e.g. editor / terminal / multiplexer / coding-agent).
-  - Use one consolidated `@mkdir -p` line per category for parent directories.
   - Sort symlink rows alphabetically within each category, use Makefile variables, and omit per-row `>>> X` echoes.
 
 ## Tmux config (`dotfiles/tmux/tmux.conf`)
@@ -240,12 +239,11 @@ Format-on-save has a 500 ms timeout with LSP fallback. `<leader>cf` calls Confor
 - Codex config registers the `hashicorp` marketplace from `hashicorp/agent-skills` at a pinned Git revision. Plugin entries `build-web-apps@openai-curated`, `superpowers@openai-curated`, and `terraform@hashicorp` are explicitly disabled.
 - OpenCode: `~/.config/opencode/opencode.json` (symlinked from `dotfiles/opencode/opencode.json`)
 - Pi: `~/.pi/agent/settings.json` (symlinked from `dotfiles/pi/settings.json`); `pi-coding-agent` is installed through Homebrew and included in all three Brewfiles.
-- Pi extension: `~/.pi/agent/extensions/openai-proxy.ts` (symlinked from `dotfiles/pi/openai-proxy.ts`).
 - OpenCode currently enables no plugins (the `oh-my-openagent@latest` plugin was removed from the global config).
-- Pi’s extension overrides the built-in `openai` provider URL only when `OPENAI_BASE_URL` is set; use `OPENAI_API_KEY` for the relay key. Pi uses Bun for package commands; installed extension packages are listed in `dotfiles/pi/settings.json`.
+- Pi uses Bun for package commands; installed extension packages are listed in `dotfiles/pi/settings.json`.
 - Claude settings include the `rtk hook claude` Bash hook and a custom status line using `jq`.
 - Provider `env.example` files are manual examples, not loaded or symlinked by Makefile. Select the relevant provider block rather than sourcing all examples together.
-- Linked by `make dot_config` (coding-agent category). It links individual settings and the Pi extension; it does not install the agent CLIs. There is no managed AWS config or Kimi CLI config in the current tree.
+- Linked by `make dot_config` (coding-agent category). It links individual settings files; it does not install the agent CLIs. There is no managed AWS config or Kimi CLI config in the current tree.
 
 ## Terminal appearance
 
@@ -258,6 +256,8 @@ Format-on-save has a 500 ms timeout with LSP fallback. `<leader>cf` calls Confor
 - `git-identity.sh`: writes only `user.name` / `user.email` via `git config --file ~/.gitconfig` (never `--global`, which could write through the repo-linked XDG file). Skips when both are set; `-f` re-prompts with current values as defaults; non-TTY runs warn and exit 0 so `make all` never blocks. Shared Git settings belong in the repo; per-machine identity stays in `~/.gitconfig`.
 - `herdr-layout.sh`: recreates the herdr workspace/tab layout declared in its `LAYOUT` table (`$HOME`-relative, single-pane tabs) through the herdr CLI; requires a running herdr server and `jq`. Workspaces whose label exists are skipped; `-n` dry-runs, `-s NAME` targets a named session. It replaces syncing `~/.config/herdr/session.json`, which is per-machine runtime state (absolute paths, agent session IDs) and must not be linked or committed.
 - `login-shell.sh`: picks the first `zsh` path listed in `/etc/shells`, reads the real login shell (`dscl` on macOS, `getent` on Linux), and asks before `chsh`. Non-TTY runs only print the command; a missing `chsh` fails with an install hint.
+- `brew-env.sh`: prints the resolved Homebrew environment on stdout (prompts on stderr) for Makefile `$(shell ...)`. Takes the host's supported environments as arguments, first = default. EOF at the prompt aborts without saving; an unsupported saved value fails with a hint to rerun with `-f`.
+- `link.sh`: see Makefile symlink conventions; prints `ok` / `link` / `backup` per row.
 - `trash.sh`: moves files to `~/.Trash` on macOS or `${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files` on Linux. Linux mode does not write `.trashinfo` metadata; it is a move helper, not a complete desktop trash implementation.
 - `helm-middleware.sh`: operates on the preconfigured `my-repo` Helm repository, namespaces `dev/test/uat`, and middleware `kafka/redis/redis-cluster/rocketmq`. Install/uninstall affect the selected Kubernetes cluster.
 - `decorate-requests.py` is an incomplete requests API-wrapper example with an existing syntax error in `action_post`, not a runnable utility. `getcdn-realip.go` fetches provider IP ranges, reads/writes `realip.json` in the working directory, and appends `all.log`; it requires initialized JSON and contains placeholder integration settings. CI does not validate Python or Go scripts.

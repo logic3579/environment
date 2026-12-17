@@ -19,10 +19,10 @@ make all
 
 # Pick your shell framework
 make zsh        # oh-my-zsh + plugins, link ~/.zshrc, offer to switch login shell
-make bash       # oh-my-bash, link ~/.bashrc
+make bash       # oh-my-bash (unattended), link ~/.bashrc
 ```
 
-> Homebrew defaults to `macos` on macOS and `linux-common` on Linux / WSL. On a work Mac, use `make brew_install BREW_ENV=macos-work` (or `make all BREW_ENV=macos-work`). Use `make brew_dump` with the same environment to update its snapshot. See [Homebrew environments](homebrew/README.md) for commands and overrides.
+> The Homebrew environment is chosen once per machine: on macOS the first `brew_install` / `brew_dump` asks `macos` (default) or `macos-work` and saves it to `.brew-env` (git-ignored); Linux / WSL always uses `linux-common`. Override with `BREW_ENV=…` or `BREWFILE=…`. See [Homebrew environments](homebrew/README.md).
 
 All environments install JetBrains Mono Nerd Font through Homebrew; Linux also
 refreshes the font cache after installation. Terminal configs use
@@ -73,7 +73,7 @@ Run `make help` for the live list. Current targets:
 │   ├── claude/             # Claude Code — settings.json
 │   ├── codex/              # Codex CLI — config.toml, env.example
 │   ├── opencode/           # OpenCode — opencode.json
-│   ├── pi/                 # Pi agent — settings.json, openai-proxy.ts
+│   ├── pi/                 # Pi agent — settings.json
 │   └── pgpass              # libpq password template (manual install)
 ├── appfiles/               # Manual app-config backups (not symlinked)
 ├── scripts/                # Utility scripts (shell / python / go)
@@ -139,11 +139,13 @@ Files under `appfiles/` are manual backups — restore by importing or copying t
 | Script                         | Purpose                            |
 | ------------------------------ | ---------------------------------- |
 | `scripts/decorate-requests.py` | Incomplete requests API-wrapper example           |
+| `scripts/brew-env.sh`          | Resolve / save the Homebrew environment (`-f` to re-select) |
 | `scripts/generate-secret.sh`   | Random password + SHA256 / JWT secret |
 | `scripts/getcdn-realip.go`     | Snapshot Cloudflare/CloudFront IP ranges       |
 | `scripts/git-identity.sh`      | Prompt for Git user.name / user.email (`-f` to re-enter) |
 | `scripts/helm-middleware.sh`   | Helm middleware utility            |
 | `scripts/herdr-layout.sh`      | Recreate herdr workspace/tab layout   |
+| `scripts/link.sh`              | Idempotent symlink; backs up existing real files / dirs |
 | `scripts/login-shell.sh`       | Offer to switch the login shell (default zsh) via chsh |
 | `scripts/trash.sh`             | Safe delete — move to system Trash |
 

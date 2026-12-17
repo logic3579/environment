@@ -10,7 +10,6 @@ SHELL := /bin/bash
 # Check OS and setting package
 ifeq ($(OS_NAME),Linux)
     BREW := $(or $(shell command -v brew 2>/dev/null),/home/linuxbrew/.linuxbrew/bin/brew)
-    LN_DIR := ln -svfn
 
     # PKG_INSTALLED succeeds when package $$p is installed (used in a recipe loop)
     ifneq ($(strip $(shell grep -i debian /etc/*release 2>/dev/null)),)
@@ -26,31 +25,41 @@ ifeq ($(OS_NAME),Linux)
     endif
 else ifeq ($(OS_NAME),Darwin)
     BREW := $(or $(shell command -v brew 2>/dev/null),/opt/homebrew/bin/brew)
-    LN_DIR := ln -svF
 else
     $(error Unsupported operating system: $(OS_NAME))
 endif
-LN_FILE := ln -svf
 
-# Select the package environment; work Macs opt in with BREW_ENV=macos-work.
+# Idempotent symlink helper: skips correct links, backs up real files/directories
+LINK := $(SCRIPTS)/link.sh
+
+# Homebrew environments for this host; the first one is the default.
 ifeq ($(OS_NAME),Linux)
-    BREW_ENV ?= linux-common
     BREW_SUPPORTED_ENVS := linux-common
     BREW_DUMP_FLAGS := --no-winget
 else
-    BREW_ENV ?= macos
     BREW_SUPPORTED_ENVS := macos macos-work
     BREW_DUMP_FLAGS :=
 endif
 
-ifneq ($(words $(BREW_ENV)),1)
-    $(error BREW_ENV must name exactly one environment)
-endif
-ifeq ($(filter $(BREW_SUPPORTED_ENVS),$(BREW_ENV)),)
-    $(error Unsupported BREW_ENV '$(BREW_ENV)' for $(OS_NAME); choose $(BREW_SUPPORTED_ENVS))
+# BREW_ENV precedence: command line / environment > saved .brew-env > prompt (once) > default.
+# Resolved lazily and only once, so only targets that use it can prompt.
+ifeq ($(origin BREW_ENV),undefined)
+    BREW_ENV = $(eval BREW_ENV := $$(shell $(SCRIPTS)/brew-env.sh $(BREW_SUPPORTED_ENVS)))$(BREW_ENV)
+    BREW_ENV_PREVIEW = $(shell $(SCRIPTS)/brew-env.sh -n $(BREW_SUPPORTED_ENVS))
+else
+    BREW_ENV_PREVIEW = $(BREW_ENV)
 endif
 
 BREWFILE ?= $(CURDIR)/homebrew/Brewfile-$(BREW_ENV)
+
+# Validate BREW_ENV when it selects the Brewfile; an explicit BREWFILE skips the check.
+ifeq ($(origin BREWFILE),file)
+    BREWFILE_PREVIEW = $(CURDIR)/homebrew/Brewfile-$(BREW_ENV_PREVIEW)
+    CHECK_BREW_ENV = case " $(BREW_SUPPORTED_ENVS) " in *" $(strip $(BREW_ENV)) "*) [ $(words $(BREW_ENV)) -eq 1 ] ;; *) false ;; esac || { echo "Unsupported BREW_ENV '$(BREW_ENV)' for $(OS_NAME); choose $(BREW_SUPPORTED_ENVS)" >&2; exit 1; }
+else
+    BREWFILE_PREVIEW = $(BREWFILE)
+    CHECK_BREW_ENV = true
+endif
 
 
 .PHONY: all application clean brew_install brew_dump test bootstrap git_config dot_config bash zsh help
@@ -78,14 +87,14 @@ endif
 
 git_config: ## Install git config (global ignore / identity prompt)
 	@echo "##### Install git_config start #####"
-	@mkdir -p $(HOME)/.config/git
-	$(LN_FILE) $(DOTFILES)/git/ignore $(HOME)/.config/git/ignore
+	@$(LINK) $(DOTFILES)/git/ignore $(HOME)/.config/git/ignore
 	@$(SCRIPTS)/git-identity.sh
 	@echo "##### Install git_config end   #####"
 
 brew_install: bootstrap ## Install packages from the selected Brewfile
 	@echo "##### Install package start #####"
 	@[ -x "$(BREW)" ] || { echo "brew not found at $(BREW)"; exit 1; }
+	@$(CHECK_BREW_ENV)
 	@echo ">>> Installing from $(BREWFILE)"
 	@test -f "$(BREWFILE)" || { echo "Brewfile not found: $(BREWFILE)"; exit 1; }
 	@eval "$$("$(BREW)" shellenv)" && brew bundle install --file="$(BREWFILE)"
@@ -97,6 +106,7 @@ endif
 brew_dump: ## Dump installed packages into the selected Brewfile
 	@echo "##### Dump package start #####"
 	@[ -x "$(BREW)" ] || { echo "brew not found at $(BREW)"; exit 1; }
+	@$(CHECK_BREW_ENV)
 	@echo ">>> Dumping to $(BREWFILE)"
 	@eval "$$("$(BREW)" shellenv)" && brew bundle dump -f $(BREW_DUMP_FLAGS) --file="$(BREWFILE)"
 	@echo "##### Dump package end   #####"
@@ -104,9 +114,9 @@ brew_dump: ## Dump installed packages into the selected Brewfile
 dot_config: ## Install dot configs (editor / terminal / multiplexer / coding-agent)
 	@echo "##### Install dot_config start #####"
 	@echo ">>> editor"
-	@mkdir -p $(HOME)/.config $(HOME)/.vim/bundle
-	$(LN_DIR) $(DOTFILES)/nvim $(HOME)/.config/nvim
-	$(LN_DIR) $(DOTFILES)/vim $(HOME)/.config/vim
+	@mkdir -p $(HOME)/.vim/bundle
+	@$(LINK) $(DOTFILES)/nvim $(HOME)/.config/nvim
+	@$(LINK) $(DOTFILES)/vim $(HOME)/.config/vim
 	@test -d $(HOME)/.vim/bundle/Vundle.vim || \
 		git clone https://github.com/VundleVim/Vundle.vim.git $(HOME)/.vim/bundle/Vundle.vim
 	@if command -v nvim >/dev/null 2>&1; then \
@@ -120,20 +130,17 @@ dot_config: ## Install dot configs (editor / terminal / multiplexer / coding-age
 		echo ">>> vim not installed, skipping PluginInstall"; \
 	fi
 	@echo ">>> terminal"
-	$(LN_DIR) $(DOTFILES)/alacritty $(HOME)/.config/alacritty
-	$(LN_DIR) $(DOTFILES)/ghostty $(HOME)/.config/ghostty
-	$(LN_DIR) $(DOTFILES)/wezterm $(HOME)/.config/wezterm
+	@$(LINK) $(DOTFILES)/alacritty $(HOME)/.config/alacritty
+	@$(LINK) $(DOTFILES)/ghostty $(HOME)/.config/ghostty
+	@$(LINK) $(DOTFILES)/wezterm $(HOME)/.config/wezterm
 	@echo ">>> multiplexer"
-	@mkdir -p $(HOME)/.config/herdr
-	$(LN_FILE) $(DOTFILES)/herdr/config.toml $(HOME)/.config/herdr/config.toml
-	$(LN_DIR) $(DOTFILES)/tmux $(HOME)/.config/tmux
+	@$(LINK) $(DOTFILES)/herdr/config.toml $(HOME)/.config/herdr/config.toml
+	@$(LINK) $(DOTFILES)/tmux $(HOME)/.config/tmux
 	@echo ">>> coding-agent"
-	@mkdir -p $(HOME)/.claude $(HOME)/.codex $(HOME)/.config/opencode $(HOME)/.pi/agent/extensions
-	$(LN_FILE) $(DOTFILES)/claude/settings.json $(HOME)/.claude/settings.json
-	$(LN_FILE) $(DOTFILES)/codex/config.toml $(HOME)/.codex/config.toml
-	$(LN_FILE) $(DOTFILES)/opencode/opencode.json $(HOME)/.config/opencode/opencode.json
-	$(LN_FILE) $(DOTFILES)/pi/openai-proxy.ts $(HOME)/.pi/agent/extensions/openai-proxy.ts
-	$(LN_FILE) $(DOTFILES)/pi/settings.json $(HOME)/.pi/agent/settings.json
+	@$(LINK) $(DOTFILES)/claude/settings.json $(HOME)/.claude/settings.json
+	@$(LINK) $(DOTFILES)/codex/config.toml $(HOME)/.codex/config.toml
+	@$(LINK) $(DOTFILES)/opencode/opencode.json $(HOME)/.config/opencode/opencode.json
+	@$(LINK) $(DOTFILES)/pi/settings.json $(HOME)/.pi/agent/settings.json
 	@echo "##### Install dot_config end   #####"
 
 bash: ## Install oh-my-bash and link ~/.bashrc
@@ -141,10 +148,9 @@ bash: ## Install oh-my-bash and link ~/.bashrc
 	@if [ -d $(HOME)/.oh-my-bash ]; then \
 		echo "oh-my-bash already installed"; \
 	else \
-		bash -c "$$(curl -fsSL https://raw.githubusercontent.com/ohmybash/oh-my-bash/master/tools/install.sh)"; \
+		bash -c "$$(curl -fsSL https://raw.githubusercontent.com/ohmybash/oh-my-bash/master/tools/install.sh)" --unattended; \
 	fi
-	@[ ! -L $(HOME)/.bashrc ] || rm -f $(HOME)/.bashrc
-	$(LN_FILE) $(DOTFILES)/bashrc/bashrc $(HOME)/.bashrc
+	@$(LINK) $(DOTFILES)/bashrc/bashrc $(HOME)/.bashrc
 	@echo "##### Install oh-my-bash end   #####"
 	@echo ">>> Please run 'source ~/.bashrc' to apply changes."
 
@@ -161,10 +167,8 @@ zsh: ## Install oh-my-zsh, Powerlevel10k, and link ~/.zshrc / ~/.p10k.zsh
 		git clone https://github.com/zsh-users/zsh-autosuggestions $(HOME)/.oh-my-zsh/custom/plugins/zsh-autosuggestions
 	@test -d $(HOME)/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting || \
 		git clone https://github.com/zsh-users/zsh-syntax-highlighting.git $(HOME)/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting
-	@[ ! -L $(HOME)/.p10k.zsh ] || rm -f $(HOME)/.p10k.zsh
-	$(LN_FILE) $(DOTFILES)/zshrc/p10k.zsh $(HOME)/.p10k.zsh
-	@[ ! -L $(HOME)/.zshrc ] || rm -f $(HOME)/.zshrc
-	$(LN_FILE) $(DOTFILES)/zshrc/zshrc $(HOME)/.zshrc
+	@$(LINK) $(DOTFILES)/zshrc/p10k.zsh $(HOME)/.p10k.zsh
+	@$(LINK) $(DOTFILES)/zshrc/zshrc $(HOME)/.zshrc
 	@$(SCRIPTS)/login-shell.sh zsh
 	@echo "##### Install oh-my-zsh end   #####"
 	@echo ">>> Please run 'source ~/.zshrc' to apply changes."
@@ -173,9 +177,10 @@ test: ## Run the tests
 	@echo "##### Test start #####"
 	@echo APPFILES is $(APPFILES)
 	@echo DOTFILES is $(DOTFILES)
-	@echo BREW_ENV is $(BREW_ENV)
+	@echo BREW_ENV is $(BREW_ENV_PREVIEW)
+	@echo BREW_SUPPORTED_ENVS is $(BREW_SUPPORTED_ENVS)
 	@echo BREW_DUMP_FLAGS is $(BREW_DUMP_FLAGS)
-	@echo BREWFILE is $(BREWFILE)
+	@echo BREWFILE is $(BREWFILE_PREVIEW)
 	@echo BREW is $(BREW)
 	@echo OS_NAME is $(OS_NAME)
 	@echo PACKAGE_CMD is $(PACKAGE_CMD)
