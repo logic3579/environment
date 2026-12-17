@@ -50,8 +50,12 @@ prompt_new_tab_name = false
 pane_outer_borders = false
 pane_gaps = false
 
+# Default agent rows show only state_icon; add state_text (idle / working / blocked / done).
+[ui.sidebar.agents]
+rows = [["state_icon", "machine", "workspace", "tab"], ["agent", "state_text"]]
+
 [ui.sound]
 enabled = true
 
 [ui.toast]
-delivery = "herdr"
+delivery = "terminal"
