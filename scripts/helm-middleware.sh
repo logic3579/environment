@@ -117,7 +117,7 @@ function pre_check() {
 
     # check custom helm repo
     command helm &> /dev/null || die_exit "Command helm not found, install it first: https://helm.sh/docs/intro/install/"
-    helm repo list |grep -qw "${helm_reponame}" || die_exit "Custom helm repo ${helm_reponame} not exist, must add it first"
+    grep -qw "${helm_reponame}" < <(helm repo list) || die_exit "Custom helm repo ${helm_reponame} not exist, must add it first"
 }
 
 function list() {
