@@ -11,19 +11,15 @@ ifeq ($(OS_NAME),Linux)
     BREW := $(or $(shell command -v brew 2>/dev/null),/home/linuxbrew/.linuxbrew/bin/brew)
     LN_DIR := ln -svfn
 
-    # Check sudo command
-    ifeq ($(shell command -v sudo 2> /dev/null),)
-        CMD_PREFIX := su root -c
-    else
-        CMD_PREFIX := sudo
-    endif
-
+    # PKG_INSTALLED succeeds when package $$p is installed (used in a recipe loop)
     ifneq ($(strip $(shell grep -i debian /etc/*release 2>/dev/null)),)
-        PACKAGE_CMD := apt install -y
+        PACKAGE_CMD := sudo apt install -y
         BOOTSTRAP_PKGS := build-essential procps curl file git fontconfig
+        PKG_INSTALLED = [ "$$(dpkg-query -W -f='$${db:Status-Status}' "$$p" 2>/dev/null)" = installed ]
     else ifneq ($(strip $(shell grep -i fedora /etc/*release 2>/dev/null)),)
-        PACKAGE_CMD := dnf install -y
+        PACKAGE_CMD := sudo dnf install -y
         BOOTSTRAP_PKGS := gcc gcc-c++ make procps-ng curl file git fontconfig
+        PKG_INSTALLED = rpm -q --quiet "$$p"
     else
         $(error Unsupported operating system: $(OS_NAME))
     endif
@@ -56,22 +52,30 @@ endif
 BREWFILE ?= $(CURDIR)/homebrew/Brewfile-$(BREW_ENV)
 
 
-.PHONY: all application clean install dump test dependencies dot_config bash zsh help
-all: test install dot_config clean ## Step: test install dot_config clean
+.PHONY: all application clean brew_install brew_dump test bootstrap dot_config bash zsh help
+all: test brew_install dot_config clean ## Step: test brew_install dot_config clean
 
-dependencies:
-	@echo "##### Dependencies check start #####"
+bootstrap: ## Install Homebrew and Linux bootstrap packages
+	@echo "##### Bootstrap start #####"
 ifeq ($(OS_NAME),Linux)
-	@echo ">>> Installing bootstrap packages: $(BOOTSTRAP_PKGS)"
-	@$(CMD_PREFIX) $(PACKAGE_CMD) $(BOOTSTRAP_PKGS)
+	@missing=""; \
+	for p in $(BOOTSTRAP_PKGS); do \
+		$(PKG_INSTALLED) || missing="$$missing $$p"; \
+	done; \
+	if [ -n "$$missing" ]; then \
+		echo ">>> Installing bootstrap packages:$$missing"; \
+		$(PACKAGE_CMD)$$missing; \
+	else \
+		echo ">>> Bootstrap packages already installed"; \
+	fi
 endif
 	@if ! command -v brew >/dev/null 2>&1 && [ ! -x "$(BREW)" ]; then \
 		echo ">>> Installing Homebrew"; \
 		/bin/bash -c "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"; \
 	fi
-	@echo "##### Dependencies check end   #####"
+	@echo "##### Bootstrap end   #####"
 
-install: dependencies ## Install packages from the selected Brewfile
+brew_install: bootstrap ## Install packages from the selected Brewfile
 	@echo "##### Install package start #####"
 	@[ -x "$(BREW)" ] || { echo "brew not found at $(BREW)"; exit 1; }
 	@echo ">>> Installing from $(BREWFILE)"
@@ -82,7 +86,7 @@ ifeq ($(OS_NAME),Linux)
 endif
 	@echo "##### Install package end   #####"
 
-dump: ## Dump installed packages into the selected Brewfile
+brew_dump: ## Dump installed packages into the selected Brewfile
 	@echo "##### Dump package start #####"
 	@[ -x "$(BREW)" ] || { echo "brew not found at $(BREW)"; exit 1; }
 	@echo ">>> Dumping to $(BREWFILE)"
@@ -165,7 +169,6 @@ test: ## Run the tests
 	@echo BREWFILE is $(BREWFILE)
 	@echo BREW is $(BREW)
 	@echo OS_NAME is $(OS_NAME)
-	@echo CMD_PREFIX is $(CMD_PREFIX)
 	@echo PACKAGE_CMD is $(PACKAGE_CMD)
 	@echo BOOTSTRAP_PKGS is $(BOOTSTRAP_PKGS)
 	@echo "##### Test end   #####"

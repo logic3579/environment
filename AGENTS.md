@@ -15,11 +15,11 @@ This is the sole project convention file for all AI agents. Maintain project-spe
 
 ```bash
 make            # default: display help
-make all        # test → install → dot_config → clean (packages + editor/terminal/agent configs)
-make dependencies # Homebrew and Linux bootstrap packages
+make all        # test → brew_install → dot_config → clean (packages + editor/terminal/agent configs)
+make bootstrap  # Homebrew and Linux bootstrap packages (installs only missing ones via sudo)
 make test       # print resolved Makefile variables (also CI verification)
-make install    # dependencies → brew bundle (BREW_ENV=macos|macos-work|linux-common; override: BREWFILE=path)
-make dump       # overwrite selected environment snapshot; Linux/WSL adds --no-winget
+make brew_install # bootstrap → brew bundle (BREW_ENV=macos|macos-work|linux-common; override: BREWFILE=path)
+make brew_dump  # overwrite selected environment snapshot; Linux/WSL adds --no-winget
 make zsh        # oh-my-zsh + Powerlevel10k + plugins + symlink ~/.zshrc ~/.p10k.zsh
 make bash       # oh-my-bash + symlink ~/.bashrc
 make dot_config # symlink editor/terminal/multiplexer/coding-agent configs + editor plugins
@@ -102,11 +102,11 @@ make clean      # remove broken symlinks in ~/.config
 ## Brewfile strategy
 
 - `homebrew/Brewfile-macos` — macOS default. `homebrew/Brewfile-macos-work` — DevOps extras (k8s, helm, argocd). `homebrew/Brewfile-linux-common` — full Linux/WSL bundle, including taps, formulae, supported casks, editor extensions, and language-installed tools.
-- `install` and `dump` share `BREW_ENV`: defaults are `macos` on macOS and `linux-common` on Linux/WSL. Work Macs must select `BREW_ENV=macos-work`. Reject environments incompatible with the host OS. Explicit `BREWFILE` overrides the path.
-- Dump only the current machine’s environment; Linux/WSL must use `--no-winget`. Dump overwrites the selected file: inspect the diff before committing. `dump` must not bootstrap or install packages.
+- `brew_install` and `brew_dump` share `BREW_ENV`: defaults are `macos` on macOS and `linux-common` on Linux/WSL. Work Macs must select `BREW_ENV=macos-work`. Reject environments incompatible with the host OS. Explicit `BREWFILE` overrides the path.
+- Dump only the current machine’s environment; Linux/WSL must use `--no-winget`. Dump overwrites the selected file: inspect the diff before committing. `brew_dump` must not bootstrap or install packages.
 - Commands and maintenance details: [homebrew/README.md](homebrew/README.md).
 - Shared packages exist independently in each file (no shared base).
-- **Linux bootstrap layer** (`make dependencies`): system pkgs required to install Homebrew itself plus font infra — Debian uses `build-essential procps curl file git fontconfig`, Fedora uses `gcc gcc-c++ make procps-ng curl file git fontconfig`. Everything beyond bootstrap (tmux, neovim, fzf, ripgrep, …) goes through `Brewfile-linux-common`. The Makefile and current Brewfiles do not install `zsh`; provision it with the system package manager before `make zsh` on Linux.
+- **Linux bootstrap layer** (`make bootstrap`): system pkgs required to install Homebrew itself plus font infra — Debian uses `build-essential procps curl file git fontconfig`, Fedora uses `gcc gcc-c++ make procps-ng curl file git fontconfig`. Everything beyond bootstrap (tmux, neovim, fzf, ripgrep, …) goes through `Brewfile-linux-common`. The Makefile and current Brewfiles do not install `zsh`; provision it with the system package manager before `make zsh` on Linux.
 
 ## Makefile symlink conventions
 
@@ -244,7 +244,7 @@ Format-on-save has a 500 ms timeout with LSP fallback. `<leader>cf` calls Confor
 
 ## Terminal appearance
 
-- Font: JetBrainsMono Nerd Font Mono, size 17. All Brewfiles install `font-jetbrains-mono-nerd-font`; Linux `make install` refreshes the font cache with `fc-cache -f` after a successful bundle install. SSH rendering uses the client terminal font; Windows-hosted WSL terminals require the font on Windows.
+- Font: JetBrainsMono Nerd Font Mono, size 17. All Brewfiles install `font-jetbrains-mono-nerd-font`; Linux `make brew_install` refreshes the font cache with `fc-cache -f` after a successful bundle install. SSH rendering uses the client terminal font; Windows-hosted WSL terminals require the font on Windows.
 - Color scheme: Solarized Dark in terminals, TokyoNight (`night`) in Neovim, and catppuccin mocha in tmux.
 
 ## Utility scripts and manual files

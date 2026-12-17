@@ -22,7 +22,7 @@ make zsh        # oh-my-zsh + plugins, link ~/.zshrc
 make bash       # oh-my-bash, link ~/.bashrc
 ```
 
-> Homebrew defaults to `macos` on macOS and `linux-common` on Linux / WSL. On a work Mac, use `make install BREW_ENV=macos-work` (or `make all BREW_ENV=macos-work`). Use `make dump` with the same environment to update its snapshot. See [Homebrew environments](homebrew/README.md) for commands and overrides.
+> Homebrew defaults to `macos` on macOS and `linux-common` on Linux / WSL. On a work Mac, use `make brew_install BREW_ENV=macos-work` (or `make all BREW_ENV=macos-work`). Use `make brew_dump` with the same environment to update its snapshot. See [Homebrew environments](homebrew/README.md) for commands and overrides.
 
 All environments install JetBrains Mono Nerd Font through Homebrew; Linux also
 refreshes the font cache after installation. Terminal configs use
@@ -35,10 +35,10 @@ Run `make help` for the live list. Current targets:
 
 | Target                | Description                                                                |
 | --------------------- | -------------------------------------------------------------------------- |
-| `all`                 | `test` → `install` → `dot_config` → `clean`                                |
-| `install`             | Install packages via `brew bundle` (Brewfile-macos on macOS, Brewfile-linux-common on Linux) |
-| `dump`                | Export installed packages to the selected Brewfile (overwrite)             |
-| `dependencies`        | Install Homebrew + bootstrap system packages on Linux (build tools, fontconfig, …) |
+| `all`                 | `test` → `brew_install` → `dot_config` → `clean`                                |
+| `brew_install`        | Install packages via `brew bundle` (Brewfile-macos on macOS, Brewfile-linux-common on Linux) |
+| `brew_dump`           | Export installed packages to the selected Brewfile (overwrite)             |
+| `bootstrap`           | Install Homebrew + bootstrap system packages on Linux, skipping ones already installed (build tools, fontconfig, …) |
 | `dot_config`          | Symlink editor / terminal / multiplexer / coding-agent configs; install editor plugins |
 | `bash`                | Install oh-my-bash, link `~/.bashrc`                                       |
 | `zsh`                 | Install oh-my-zsh + Powerlevel10k + plugins, link `~/.zshrc` and `~/.p10k.zsh` |
