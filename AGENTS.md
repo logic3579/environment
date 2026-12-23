@@ -90,6 +90,7 @@ Fresh machine: get `git` (macOS `xcode-select --install`; Linux `apt`/`dnf insta
 - On Linux, zshrc/bashrc add Homebrew's keg-only ICU library directory (`$HOMEBREW_PREFIX/opt/icu4c/lib`) to `LD_LIBRARY_PATH` when installed; this is required by .NET tools such as the Marksman Markdown LSP. Keep this Linux-only, preserve existing entries, and avoid duplicates when sourcing repeatedly.
 - nvm: zshrc/bashrc load official nvm via `NVM_DIR="${NVM_DIR:-$HOME/.nvm}"` first, then `$HOMEBREW_PREFIX/opt/nvm` as fallback.
 - AWS CLI: zshrc/bashrc enable `aws_completer` when present, set `AWS_PROFILE=default`, and set `AWS_PAGER=""`.
+- Aliyun CLI: zshrc/bashrc register bash-style `complete -o nospace -C aliyun aliyun` (the binary answers from `COMP_LINE`/`COMP_POINT`). It needs no cache. Bash supports `complete` natively, and in zsh oh-my-zsh already runs `compinit` / `bashcompinit`, so do not add the `autoload` lines that `aliyun auto-completion` appends.
 - PATH dedup: zsh uses `typeset -U PATH` after PATH setup and before loading `~/.p10k.zsh`; bash uses a final `awk` dedup before attaching ble.sh.
 
 - Bash skips noninteractive sessions. Optional ble.sh loads from `~/.local/share/blesh/ble.sh` with `--attach=none` before oh-my-bash and attaches last; installation is manual and requires Bash 4+, unlike macOS system Bash 3.2.

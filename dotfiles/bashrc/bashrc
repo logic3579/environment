@@ -223,6 +223,13 @@ if command -v aws &>/dev/null; then
 fi
 
 # -------------------------
+# Aliyun CLI
+# -------------------------
+# Native bash completion: on <Tab> the binary prints candidates from COMP_LINE/COMP_POINT.
+# Registration only (no subprocess at startup), so no cache.
+command -v aliyun &>/dev/null && complete -o nospace -C aliyun aliyun
+
+# -------------------------
 # Cloudflare / cf
 # -------------------------
 if command -v cf &>/dev/null; then
