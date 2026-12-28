@@ -110,13 +110,15 @@ lazy.nvim bootstrap. Plugin specs are grouped by function.
 | Module | Responsibilities |
 | --- | --- |
 | `plugins/editor.lua` | Tree-sitter (including JavaScript, TypeScript and TSX), text objects, surround, pairs and Conform formatting |
-| `plugins/nav.lua` | Snacks Picker and Explorer, reference jumps, file rename, outline and sessions |
+| `plugins/nav.lua` | Snacks Picker and Explorer, reference jumps, file rename, document symbols and sessions |
 | `plugins/ui.lua` | Solarized, lualine, Snacks UI, Markdown rendering and key hints |
 
 The leader key is Space. Use `<leader>ff` to find files (including dotfiles),
 `<leader>fg` to grep the project, `<leader>f/` to search lines in the current
 buffer, `<leader>fb` for buffers and `<leader>fh` for help. Use `<leader>e` to
 toggle Explorer, `<leader>sw` to save a session and `<leader>ss` to find one.
+Use `<leader>o` for the native Markdown table of contents or the Snacks symbol
+picker (LSP with a Tree-sitter fallback).
 All three Brewfiles include `fd` for Explorer searches and `ripgrep` for grep.
 
 `init.lua` loads `core/lsp.lua` and `core/completion.lua` directly. All three

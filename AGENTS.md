@@ -190,7 +190,7 @@ The catppuccin repo is `catppuccin/tmux`, which TPM clones to `~/.tmux/plugins/t
 | File | Plugins | Purpose |
 | --- | --- | --- |
 | `editor.lua` | nvim-treesitter and nvim-treesitter-textobjects (both `main`), nvim-surround, nvim-autopairs, conform.nvim | Syntax, text objects, paired characters and formatting |
-| `nav.lua` | snacks.nvim, outline.nvim, auto-session | Picker, Explorer, references, file rename, document outline and sessions |
+| `nav.lua` | snacks.nvim, auto-session | Picker, Explorer, references, file rename, document symbols and sessions |
 | `ui.lua` | solarized.nvim, snacks.nvim, lualine.nvim, render-markdown.nvim, which-key.nvim | Colors, input, notifications, large files, quickfile, scope, statusline, Markdown and key hints |
 
 lazy.nvim merges Snacks options and keys from `nav.lua` and `ui.lua`. Keep startup settings in `ui.lua`. Explorer searches require `fd` and project grep uses `ripgrep`. Auto-session uses the Snacks picker. Keep `nvim-web-devicons` for lualine and Markdown rendering.
@@ -233,7 +233,7 @@ Parser installation requires the `tree-sitter` CLI. All three Brewfiles include 
 | `<leader>w`       | Windows             | `ws` split below, `wv` split right, `wd` close                           |
 | `<leader><tab>`   | Jumplist / Tab      | `h` jump back, `l` jump forward, `j` first tab, `k` last tab             |
 | `<leader>e`       | Explorer            | Toggle Snacks Explorer |
-| `<leader>o`       | Outline             | Toggle document outline (right sidebar, treesitter-backed for markdown)  |
+| `<leader>o`       | Outline             | Native `gO` for Markdown headings, Snacks LSP symbols with Tree-sitter fallback for code  |
 | `]]` / `[[`       | Reference Nav       | Next / previous reference of word under cursor (snacks.words)            |
 | `[b` / `]b`       | Buffer Cycle        | Previous / next buffer (Neovim built-in)                                 |
 

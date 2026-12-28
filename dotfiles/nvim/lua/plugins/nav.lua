@@ -56,6 +56,19 @@ return {
 				desc = "Toggle file explorer",
 			},
 			{
+				"<leader>o",
+				function()
+					if vim.bo.filetype == "markdown" then
+						vim.cmd.normal("gO") -- Use Neovim's Markdown table of contents.
+					elseif #vim.lsp.get_clients({ bufnr = 0, method = "textDocument/documentSymbol" }) > 0 then
+						Snacks.picker.lsp_symbols()
+					else
+						Snacks.picker.treesitter()
+					end
+				end,
+				desc = "Document symbols or headings",
+			},
+			{
 				"]]",
 				function()
 					Snacks.words.jump(1, true)
@@ -75,40 +88,6 @@ return {
 					Snacks.rename.rename_file()
 				end,
 				desc = "Rename File (LSP-aware)",
-			},
-		},
-	},
-	-- document outline (right sidebar, treesitter-backed for markdown)
-	{
-		"hedyhli/outline.nvim",
-		cmd = { "Outline", "OutlineOpen", "OutlineFocus", "OutlineClose" },
-		keys = {
-			{ "<leader>o", "<cmd>Outline<CR>", desc = "Toggle Outline" },
-		},
-		opts = {
-			outline_window = {
-				position = "right",
-				width = 15,
-				relative_width = true,
-				auto_close = false,
-				focus_on_open = true,
-			},
-			outline_items = {
-				show_symbol_details = true,
-				highlight_hovered_item = true,
-				auto_set_cursor = true,
-			},
-			symbol_folding = {
-				autofold_depth = 1,
-				auto_unfold = { hovered = true },
-			},
-			preview_window = {
-				auto_preview = false,
-			},
-			providers = {
-				markdown = {
-					filetypes = { "markdown" },
-				},
 			},
 		},
 	},
