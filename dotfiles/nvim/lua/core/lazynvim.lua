@@ -43,9 +43,7 @@ vim.opt.rtp:prepend(lazypath)
 
 -- Setup lazy.nvim
 require("lazy").setup({
-	-- plugins.lsp is loaded directly by init.lua; import only lazy.nvim specs.
 	{ import = "plugins.editor" },
-	{ import = "plugins.format" },
 	{ import = "plugins.nav" },
 	{ import = "plugins.ui" },
 }, {

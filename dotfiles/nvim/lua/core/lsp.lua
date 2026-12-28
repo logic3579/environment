@@ -44,6 +44,18 @@ vim.lsp.config("tsc", {
 	root_markers = { { "tsconfig.json", "jsconfig.json", "package.json" }, ".git" },
 })
 
+vim.lsp.config("yamlls", {
+	cmd = { "yaml-language-server", "--stdio" },
+	filetypes = { "yaml" },
+	root_markers = { ".git" },
+	settings = {
+		yaml = {
+			schemaStore = { enable = true },
+			format = { enable = false }, -- Conform runs Prettier for YAML.
+		},
+	},
+})
+
 vim.api.nvim_create_autocmd("LspAttach", {
 	group = vim.api.nvim_create_augroup("native_lsp", { clear = true }),
 	callback = function(event)
@@ -70,4 +82,4 @@ vim.api.nvim_create_autocmd("LspAttach", {
 	end,
 })
 
-vim.lsp.enable({ "bashls", "lua_ls", "pylsp", "gopls", "tsc" })
+vim.lsp.enable({ "bashls", "lua_ls", "pylsp", "gopls", "tsc", "yamlls" })

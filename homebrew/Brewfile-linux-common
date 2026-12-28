@@ -8,6 +8,8 @@ brew "awscli"
 brew "bash-language-server"
 # Cross-platform make
 brew "cmake"
+# Simple, fast and user-friendly alternative to find
+brew "fd"
 # Command-line fuzzy finder written in Go
 brew "fzf"
 # GitHub command-line tool
@@ -88,6 +90,8 @@ brew "wget"
 brew "wireguard-tools"
 # Platform for building proxies to bypass network restrictions
 brew "xray"
+# Language Server for Yaml Files
+brew "yaml-language-server"
 # Process YAML, JSON, XML, CSV and properties documents from the CLI
 brew "yq"
 # Terraform

@@ -1,22 +1,18 @@
 return {
-	-- colorscheme
+	-- Solarized Dark
 	{
-		"folke/tokyonight.nvim",
+		"maxmx03/solarized.nvim",
 		lazy = false,
 		priority = 1000,
-		---@type tokyonight.Config
+		---@type solarized.config
 		opts = {
-			style = "night",
-			transparent = true,
-			styles = {
-				comments = { italic = true, bold = false },
-				sidebars = "transparent",
-				floats = "transparent",
-			},
+			transparent = { enabled = true },
+			styles = { comments = { italic = true } },
 		},
 		config = function(_, opts)
-			require("tokyonight").setup(opts)
-			vim.cmd.colorscheme("tokyonight")
+			vim.o.background = "dark"
+			require("solarized").setup(opts)
+			vim.cmd.colorscheme("solarized")
 		end,
 	},
 	-- QoL: vim.ui.input/notify UI, bigfile/quickfile perf guards
@@ -30,8 +26,6 @@ return {
 			input = { enabled = true },
 			notifier = { enabled = true, timeout = 3000 },
 			quickfile = { enabled = true },
-			words = { enabled = true },
-			rename = { enabled = true },
 			scope = { enabled = true },
 			indent = { enabled = false },
 		},
@@ -50,75 +44,13 @@ return {
 				end,
 				desc = "Dismiss Notifications",
 			},
-			{
-				"]]",
-				function()
-					Snacks.words.jump(1, true)
-				end,
-				desc = "Next Reference",
-			},
-			{
-				"[[",
-				function()
-					Snacks.words.jump(-1, true)
-				end,
-				desc = "Prev Reference",
-			},
-			{
-				"<leader>cr",
-				function()
-					Snacks.rename.rename_file()
-				end,
-				desc = "Rename File (LSP-aware)",
-			},
 		},
 	},
 	-- statusline
 	{
 		"nvim-lualine/lualine.nvim",
 		dependencies = { "nvim-tree/nvim-web-devicons" },
-		config = function()
-			require("lualine").setup({
-				options = {
-					theme = "tokyonight",
-				},
-				extensions = { "nvim-tree" },
-			})
-		end,
-	},
-	-- document outline (right sidebar, treesitter-backed for markdown)
-	{
-		"hedyhli/outline.nvim",
-		cmd = { "Outline", "OutlineOpen", "OutlineFocus", "OutlineClose" },
-		keys = {
-			{ "<leader>o", "<cmd>Outline<CR>", desc = "Toggle Outline" },
-		},
-		opts = {
-			outline_window = {
-				position = "right",
-				width = 15,
-				relative_width = true,
-				auto_close = false,
-				focus_on_open = true,
-			},
-			outline_items = {
-				show_symbol_details = true,
-				highlight_hovered_item = true,
-				auto_set_cursor = true,
-			},
-			symbol_folding = {
-				autofold_depth = 1,
-				auto_unfold = { hovered = true },
-			},
-			preview_window = {
-				auto_preview = false,
-			},
-			providers = {
-				markdown = {
-					filetypes = { "markdown" },
-				},
-			},
-		},
+		opts = { options = { theme = "solarized_dark" } },
 	},
 	-- in-buffer markdown rendering (headings, lists, code blocks, tables)
 	{

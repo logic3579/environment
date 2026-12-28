@@ -1,39 +1,122 @@
 return {
-	-- fuzzy finder
+	-- lazy.nvim merges these navigation options with the Snacks setup in ui.lua.
 	{
-		"ibhagwan/fzf-lua",
-		dependencies = { "nvim-tree/nvim-web-devicons" },
-		cmd = "FzfLua",
-		keys = {
-			{ "<Leader>ff", "<cmd>FzfLua files<CR>", desc = "find files" },
-			{ "<Leader>fg", "<cmd>FzfLua live_grep<CR>", desc = "grep files" },
-			{ "<leader>f/", "<cmd>FzfLua lgrep_curbuf<CR>", desc = "search current buffer" },
-			{ "<leader>fb", "<cmd>FzfLua buffers<CR>", desc = "buffers" },
-			{ "<leader>fh", "<cmd>FzfLua help_tags<CR>", desc = "help tags" },
+		"folke/snacks.nvim",
+		---@type snacks.Config
+		opts = {
+			picker = {
+				enabled = true,
+				sources = { files = { hidden = true } },
+			},
+			explorer = { enabled = true },
+			words = { enabled = true },
+			rename = { enabled = true },
 		},
-		opts = {},
+		keys = {
+			{
+				"<leader>ff",
+				function()
+					Snacks.picker.files()
+				end,
+				desc = "Find files",
+			},
+			{
+				"<leader>fg",
+				function()
+					Snacks.picker.grep()
+				end,
+				desc = "Grep files",
+			},
+			{
+				"<leader>f/",
+				function()
+					Snacks.picker.lines()
+				end,
+				desc = "Search current buffer",
+			},
+			{
+				"<leader>fb",
+				function()
+					Snacks.picker.buffers()
+				end,
+				desc = "Buffers",
+			},
+			{
+				"<leader>fh",
+				function()
+					Snacks.picker.help()
+				end,
+				desc = "Help tags",
+			},
+			{
+				"<leader>e",
+				function()
+					Snacks.explorer()
+				end,
+				desc = "Toggle file explorer",
+			},
+			{
+				"]]",
+				function()
+					Snacks.words.jump(1, true)
+				end,
+				desc = "Next Reference",
+			},
+			{
+				"[[",
+				function()
+					Snacks.words.jump(-1, true)
+				end,
+				desc = "Prev Reference",
+			},
+			{
+				"<leader>cr",
+				function()
+					Snacks.rename.rename_file()
+				end,
+				desc = "Rename File (LSP-aware)",
+			},
+		},
 	},
-	--  file explorer
+	-- document outline (right sidebar, treesitter-backed for markdown)
 	{
-		"nvim-tree/nvim-tree.lua",
-		version = "*",
-		lazy = false,
-		dependencies = {
-			"nvim-tree/nvim-web-devicons",
-		},
+		"hedyhli/outline.nvim",
+		cmd = { "Outline", "OutlineOpen", "OutlineFocus", "OutlineClose" },
 		keys = {
-			{ "<Leader>e", "<cmd>NvimTreeToggle<CR>", { desc = "Toggle nvim-tree explorer" } },
+			{ "<leader>o", "<cmd>Outline<CR>", desc = "Toggle Outline" },
 		},
-		config = function()
-			require("nvim-tree").setup({})
-		end,
+		opts = {
+			outline_window = {
+				position = "right",
+				width = 15,
+				relative_width = true,
+				auto_close = false,
+				focus_on_open = true,
+			},
+			outline_items = {
+				show_symbol_details = true,
+				highlight_hovered_item = true,
+				auto_set_cursor = true,
+			},
+			symbol_folding = {
+				autofold_depth = 1,
+				auto_unfold = { hovered = true },
+			},
+			preview_window = {
+				auto_preview = false,
+			},
+			providers = {
+				markdown = {
+					filetypes = { "markdown" },
+				},
+			},
+		},
 	},
 	-- session
 	{
 		"rmagatti/auto-session",
 		lazy = false,
 		keys = {
-			-- Will use Telescope if installed or a vim.ui.select picker otherwise
 			{ "<leader>sw", "<cmd>AutoSession save<CR>", desc = "Session Save" },
 			{ "<leader>ss", "<cmd>AutoSession search<CR>", desc = "Session Search" },
 			{ "<leader>sp", "<cmd>AutoSession purgeOrphaned<CR>", desc = "Session PurgeOrphaned" },
@@ -41,10 +124,8 @@ return {
 		},
 		opts = {
 			auto_save = false,
-			-- auto_restore_last_session = false,
-			-- allowed_dirs = { "/some/dir/", "/projects/*" },
 			suppressed_dirs = { "/", "~/", "~/Projects", "~/Downloads" },
-			session_lens = { picker = "fzf" },
+			session_lens = { picker = "snacks" },
 		},
 	},
 }

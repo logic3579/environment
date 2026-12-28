@@ -21,7 +21,8 @@ opt.number = true -- show absolute line number
 opt.relativenumber = true -- show relative line number
 opt.ruler = false -- Disable the default ruler
 opt.scrolloff = 4 -- Lines of context
-opt.sessionoptions = "blank,buffers,curdir,folds,help,tabpages,winsize,winpos,terminal,localoptions" -- auto-session plugin
+-- Omit "blank" so sessions skip the empty layout window behind Snacks Explorer.
+opt.sessionoptions = "buffers,curdir,folds,help,tabpages,winsize,winpos,terminal,localoptions"
 opt.shiftround = true -- Round indent
 opt.shiftwidth = 4 -- Size of an indent
 opt.showmode = false -- Dont show mode since we have a statusline

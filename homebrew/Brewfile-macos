@@ -17,6 +17,8 @@ brew "docker"
 brew "docker-buildx"
 # Isolated development environments using Docker
 brew "docker-compose"
+# Simple, fast and user-friendly alternative to find
+brew "fd"
 # Command-line fuzzy finder written in Go
 brew "fzf"
 # GitHub command-line tool
@@ -81,6 +83,8 @@ brew "wget"
 brew "wireguard-tools"
 # Platform for building proxies to bypass network restrictions
 brew "xray"
+# Language Server for Yaml Files
+brew "yaml-language-server"
 # Process YAML, JSON, XML, CSV and properties documents from the CLI
 brew "yq"
 # OpenCode V2 - the AI coding agent for the terminal

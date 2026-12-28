@@ -45,8 +45,8 @@ Fresh machine: get `git` (macOS `xcode-select --install`; Linux `apt`/`dnf insta
 │   ├── nvim/                # Neovim config (lazy.nvim plugin manager)
 │   │   ├── init.lua         # Entry: loads core/* and bootstraps lazy.nvim
 │   │   └── lua/
-│   │       ├── core/        # Core config (option, keymap, autocmd, completion, lazynvim)
-│   │       └── plugins/     # Plugin specs (lazy.nvim format) and native LSP config
+│   │       ├── core/        # Core config (option, keymap, autocmd, completion, LSP, lazynvim)
+│   │       └── plugins/     # lazy.nvim specs for editing, navigation and UI
 │   ├── vim/vimrc            # Vim config (Vundle)
 │   ├── wezterm/wezterm.lua  # WezTerm terminal config (cross-platform: macOS + Windows)
 │   ├── alacritty/alacritty.toml # Alacritty terminal config (cross-platform: macOS + Windows)
@@ -83,7 +83,7 @@ Fresh machine: get `git` (macOS `xcode-select --install`; Linux `apt`/`dnf insta
 - New Bash scripts use `#!/bin/bash`, `set -euo pipefail`, and `name() {` functions; keep compatibility with macOS system Bash 3.2 unless a newer Bash requirement is explicit. Existing `helm-middleware.sh` uses `set -e` + `pipefail` without nounset and still uses `function name()`; do not assume all legacy scripts already follow the convention.
 - Shell completion caches at `~/.cache/{zsh,bash}-{kubectl,helm,cf,limactl,colima,herdr}-completion` — regenerated weekly via `find -mtime +7`. Delete to force refresh.
 - `cf` = Cloudflare CLI, installed via `bun install -g cf` → `~/.bun/bin`.
-- fzf integration runs near the end of each rc file (`source <(fzf --zsh)` in zsh, `eval "$(fzf --bash)"` in bash) — provides `Ctrl-R` history search, `Ctrl-T` file picker, and `Alt-C` cd; independent from nvim's fzf-lua.
+- fzf integration runs near the end of each rc file (`source <(fzf --zsh)` in zsh, `eval "$(fzf --bash)"` in bash) — provides `Ctrl-R` history search, `Ctrl-T` file picker, and `Alt-C` cd; independent from Snacks Picker in Neovim.
 - zsh prompt uses Powerlevel10k (`powerlevel10k/powerlevel10k`); repo stores config as `dotfiles/zshrc/p10k.zsh`, linked by `make zsh` to `~/.p10k.zsh`.
 - Initialize Homebrew by probing `/opt/homebrew/bin/brew`, `/usr/local/bin/brew`, then `/home/linuxbrew/.linuxbrew/bin/brew`. Gate Brew paths on `[[ -n "${HOMEBREW_PREFIX:-}" && -d "$HOMEBREW_PREFIX/..." ]]`.
 - `~/.local/bin` is added by zshrc/bashrc after Homebrew initialization when present. Bash relies on the Bun PATH section to find `cf` in `~/.bun/bin`.
@@ -119,7 +119,7 @@ Fresh machine: get `git` (macOS `xcode-select --install`; Linux `apt`/`dnf insta
 - Link with `@$(LINK) SOURCE TARGET` (`scripts/link.sh`), never raw `ln`: it creates parent directories, skips a link that already points at SOURCE, replaces other symlinks, and moves a real file/directory to `TARGET.bak.<timestamp>` first. Raw `ln -sf` fails on a non-empty directory on macOS and silently nests the link inside it on GNU/Linux. A missing SOURCE fails the target.
 - The Makefile exports brew's bin directory on `PATH` when `$(BREW)` exists, so recipes (e.g. `dot_config` running `nvim`) work in a shell that never ran `brew shellenv`.
 - Remote installers go through `$(call RUN_INSTALLER,...)` / `$(call SHELL_FRAMEWORK,...)`: download to a temp file and fail on download errors (never `sh -c "$(curl ...)"`, which succeeds on an empty script); a framework counts as installed only when its marker file exists, and an incomplete directory is moved to `*.bak.<timestamp>` before reinstalling (a failed move or an existing backup name stops the recipe). Assign `brew shellenv` output before `eval` so its failure is not masked.
-- `dot_config` runs `nvim --headless "+Lazy! restore" +qa`: missing plugins install at startup, then restore waits for every plugin to reach its `lazy-lock.json` commit. Restore rewrites the lockfile through the `~/.config/nvim` symlink with the pinned commits (verified on a fresh data directory: all 16 entries, lazy.nvim included, at their locked commits and the file byte-identical after the first and second run). `core/lazynvim.lua` bootstraps lazy.nvim at the commit in `lazy-lock.json` (falling back to `--branch=stable` without an entry), removes a partial clone on failure, and exits 1 without waiting for a key in headless runs. Never use `Lazy! sync` there: it upgrades plugins and commits new revisions into the repo lockfile. Treesitter parser installs are async and may finish on first interactive launch.
+- `dot_config` runs `nvim --headless "+Lazy! restore" +qa`: missing plugins install at startup, then restore waits for every plugin to reach its `lazy-lock.json` commit. Restore rewrites the lockfile through the `~/.config/nvim` symlink with the pinned commits. `core/lazynvim.lua` bootstraps lazy.nvim at the commit in `lazy-lock.json` (falling back to `--branch=stable` without an entry), removes a partial clone on failure, and exits 1 without waiting for a key in headless runs. Never use `Lazy! sync` there: it upgrades plugins and commits new revisions into the repo lockfile. Treesitter parser installs are async and may finish on first interactive launch.
 - First-run work and all prompts belong in `scripts/init.sh` (system packages, Homebrew, Git identity, Brewfile choice, login shell); Makefile targets assume it ran and stay unattended. The only fallback prompt is `brew-env.sh` when no `.brew-env` is saved. Interactive logic lives in `scripts/*.sh`, where ShellCheck covers it; helper scripts must not block non-TTY runs: report what is missing and exit 0 unless the step cannot continue.
 - New targets follow `dot_config`:
   - `##` description uses `Install <name> (item1 / item2 / ...)`.
@@ -139,7 +139,7 @@ Fresh machine: get `git` (macOS `xcode-select --install`; Linux `apt`/`dnf insta
 
 ### Status Bar Architecture
 
-- Theme: **catppuccin mocha** (`@catppuccin_flavor "mocha"`). Visually deliberately different from the Solarized terminal and TokyoNight nvim palettes — accepted color-clash.
+- Theme: **catppuccin mocha** (`@catppuccin_flavor "mocha"`). The terminal and Neovim both use Solarized Dark.
 - Window pill style: `@catppuccin_window_status_style "rounded"` (default; explicit for clarity).
 - Position: top, left-justified (explicit `status-position` / `status-justify` settings).
 - Widget composition is done via append-mode `set -ag`/`set -agF` on `status-left` and `status-right` referencing `#{E:@catppuccin_status_<name>}`. The `E:` prefix expands the format twice — needed for catppuccin to interpolate its color slots.
@@ -181,27 +181,27 @@ The catppuccin repo is `catppuccin/tmux`, which TPM clones to `~/.tmux/plugins/t
 
 - **Plugin manager**: lazy.nvim (bootstrapped in `core/lazynvim.lua`); plugin fetches use `git.filter = false` and `git.timeout = 1200` for slow links. The initial lazy.nvim bootstrap uses `--filter=blob:none` and checks out the `lazy.nvim` commit from `lazy-lock.json` (`--branch=stable` only when the lockfile has no entry)
 - **Leader key**: `<Space>`, local leader: `\`
-- **Color scheme**: tokyonight.nvim (`night` style, transparent background / sidebars / floats); lualine uses the `tokyonight` theme
+- **Color scheme**: Solarized Dark (`maxmx03/solarized.nvim`, transparent background and italic comments). lualine uses its built-in `solarized_dark` theme.
 - **Minimum Neovim**: 0.12 (native `autocomplete` and completion sources). TUI uses `vim._core.ui2`.
-- **Config loading order**: `init.lua` → `core/option.lua` → `core/keymap.lua` → `core/autocmd.lua` → `core/completion.lua` → `plugins/lsp.lua` → `core/lazynvim.lua`, using native `require` so module errors are reported directly. Native server definitions and activation live in `plugins/lsp.lua`. lazy.nvim explicitly imports the other plugin spec modules; register new spec modules in `core/lazynvim.lua`.
+- **Config loading order**: `init.lua` → `core/option.lua` → `core/keymap.lua` → `core/autocmd.lua` → `core/completion.lua` → `core/lsp.lua` → `core/lazynvim.lua`, using native `require` so module errors are reported directly. Register new plugin spec modules in `core/lazynvim.lua`.
 
 ### Plugin Specs (`lua/plugins/`)
 
-| File         | Plugins                                                                                                     | Purpose                                                                              |
-| ------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `ui.lua`     | snacks.nvim, tokyonight.nvim, lualine, outline.nvim, render-markdown.nvim, which-key                         | QoL (input/notifier/bigfile/quickfile/words/rename/scope), colorscheme, statusline, outline, markdown rendering, keybinding hints |
-| `format.lua` | conform.nvim                                                                                               | External formatters, save and manual formatting                                      |
-| `lsp.lua`    | Native configuration (required directly by `init.lua`)                                                       | Native LSP server configuration, completion attachment, and buffer keymaps            |
-| `editor.lua` | nvim-treesitter (`main` branch), treesitter-textobjects (`main` branch), nvim-surround, nvim-autopairs      | Syntax, textobjects, surround, autopairs (requires `tree-sitter` CLI)                |
-| `nav.lua`    | fzf-lua, nvim-tree, auto-session                                                                            | Fuzzy finder, file explorer, session management                                      |
+| File | Plugins | Purpose |
+| --- | --- | --- |
+| `editor.lua` | nvim-treesitter and nvim-treesitter-textobjects (both `main`), nvim-surround, nvim-autopairs, conform.nvim | Syntax, text objects, paired characters and formatting |
+| `nav.lua` | snacks.nvim, outline.nvim, auto-session | Picker, Explorer, references, file rename, document outline and sessions |
+| `ui.lua` | solarized.nvim, snacks.nvim, lualine.nvim, render-markdown.nvim, which-key.nvim | Colors, input, notifications, large files, quickfile, scope, statusline, Markdown and key hints |
+
+lazy.nvim merges Snacks options and keys from `nav.lua` and `ui.lua`. Keep startup settings in `ui.lua`. Explorer searches require `fd` and project grep uses `ripgrep`. Auto-session uses the Snacks picker. Keep `nvim-web-devicons` for lualine and Markdown rendering.
 
 `lazy-lock.json` records plugin revisions. This is a custom lazy.nvim configuration; the LazyVim distribution is not loaded, and its old `lazyvim.json` metadata has been removed. Auto-session disables automatic saves and suppresses `/`, `~/`, `~/Projects`, and `~/Downloads`.
 
 ### LSP Servers (native API, tools installed with Homebrew)
 
-`plugins/lsp.lua` defines `bashls`, `lua_ls`, `pylsp`, `gopls`, and `tsc` with `vim.lsp.config()` and activates them with `vim.lsp.enable()`. Each definition specifies the executable, filetypes, and project root markers. `init.lua` requires this module directly, and lazy.nvim excludes it from its spec imports to avoid duplicate configuration. No external LSP or completion dependencies are required.
+`core/lsp.lua` defines `bashls`, `lua_ls`, `pylsp`, `gopls`, `tsc`, and `yamlls` with `vim.lsp.config()` and activates them with `vim.lsp.enable()`. Each definition specifies the executable, filetypes, and project root markers. `init.lua` loads this module directly. Both the LSP client and completion use native APIs.
 
-All three Brewfiles include `bash-language-server`, `lua-language-server`, `python-lsp-server` (`pylsp`), `gopls`, and `typescript`. LuaLS reads Neovim's bundled API/type definitions from `VIMRUNTIME`, while projects with `.luarc.json` / `.luarc.jsonc` keep their own settings. TypeScript 7+ runs its own server with `tsc --lsp --stdio`, covering JavaScript and JSX/TSX; the older `typescript-language-server` wrapper needs TypeScript <= 6 and is not configured.
+All three Brewfiles include `bash-language-server`, `lua-language-server`, `python-lsp-server` (`pylsp`), `gopls`, `typescript`, and `yaml-language-server`. YAML uses SchemaStore and leaves formatting to Prettier. LuaLS reads Neovim's bundled API/type definitions from `VIMRUNTIME`, while projects with `.luarc.json` / `.luarc.jsonc` keep their own settings. TypeScript 7+ runs its own server with `tsc --lsp --stdio`, covering JavaScript and JSX/TSX; the older `typescript-language-server` wrapper needs TypeScript <= 6 and is not configured.
 
 Formatters and linters are installed externally with Homebrew and resolved from PATH. All three Brewfiles include `prettier`. Neovim does not install tools. BashLS uses installed ShellCheck for diagnostics; other standalone linters are not automatically run just because they are installed.
 
@@ -217,7 +217,9 @@ Format-on-save has a 500 ms timeout with LSP fallback. `<leader>cf` calls Confor
 
 ### Treesitter Languages
 
-`bash`, `html`, `go`, `gomod`, `gowork`, `gosum`, `json`, `lua`, `make`, `markdown`, `markdown_inline`, `python`, `yaml`, `vim`, `vue`
+Parser installation requires the `tree-sitter` CLI. All three Brewfiles include `tree-sitter-cli`.
+
+`bash`, `go`, `gomod`, `gowork`, `gosum`, `html`, `javascript`, `json`, `lua`, `make`, `markdown`, `markdown_inline`, `python`, `tsx`, `typescript`, `vim`, `vue`, `yaml`
 
 ### Key Mappings (prefix groups)
 
@@ -225,12 +227,12 @@ Format-on-save has a 500 ms timeout with LSP fallback. `<leader>cf` calls Confor
 | ----------------- | ------------------- | ------------------------------------------------------------------------ |
 | `<leader>c`       | Code (LSP)          | `ca` action, `cd` declaration, `cD` definition, `cn` rename symbol (LSP), `cr` rename file (snacks, LSP-aware), `cf` format |
 | `<leader>d`       | Diagnostics         | `dof` show diagnostics message, `dqf` open diagnostics location list          |
-| `<leader>f`       | Find / File         | `ff` find files, `fg` live grep, `fb` buffers, `fh` help, `fn` new file  |
+| `<leader>f`       | Find / File         | `ff` find files, `fg` live grep, `f/` buffer lines, `fb` buffers, `fh` help, `fn` new file  |
 | `<leader>n`       | Notifications       | `nh` history, `nd` dismiss (snacks.notifier)                             |
 | `<leader>s`       | Session             | `ss` search, `sw` save, `sq` quit all                                    |
 | `<leader>w`       | Windows             | `ws` split below, `wv` split right, `wd` close                           |
 | `<leader><tab>`   | Jumplist / Tab      | `h` jump back, `l` jump forward, `j` first tab, `k` last tab             |
-| `<leader>e`       | Explorer            | Toggle nvim-tree |
+| `<leader>e`       | Explorer            | Toggle Snacks Explorer |
 | `<leader>o`       | Outline             | Toggle document outline (right sidebar, treesitter-backed for markdown)  |
 | `]]` / `[[`       | Reference Nav       | Next / previous reference of word under cursor (snacks.words)            |
 | `[b` / `]b`       | Buffer Cycle        | Previous / next buffer (Neovim built-in)                                 |
@@ -251,7 +253,7 @@ Format-on-save has a 500 ms timeout with LSP fallback. `<leader>cf` calls Confor
 ## Terminal appearance
 
 - Font: JetBrainsMono Nerd Font Mono, size 17. All Brewfiles install `font-jetbrains-mono-nerd-font`; Linux `make brew_install` refreshes the font cache with `fc-cache -f` after a successful bundle install. SSH rendering uses the client terminal font; Windows-hosted WSL terminals require the font on Windows.
-- Color scheme: Solarized Dark in terminals, TokyoNight (`night`) in Neovim, and catppuccin mocha in tmux.
+- Color scheme: Solarized Dark in terminals, Neovim and lualine. tmux uses catppuccin mocha.
 
 ## Utility scripts and manual files
 

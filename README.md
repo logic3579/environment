@@ -80,11 +80,11 @@ Run `make help` for the live list. Current targets:
 │   ├── git/                # Global gitignore → ~/.config/git/ignore (identity is prompted, not stored)
 │   ├── tmux/               # tmux.conf — prefix C-z, catppuccin macchiato
 │   ├── herdr/              # herdr agent multiplexer — config.toml, tmux-style keys
-│   ├── nvim/               # Neovim — lazy.nvim, LSP, treesitter, fzf-lua
+│   ├── nvim/               # Neovim — lazy.nvim, LSP, Tree-sitter, Snacks
 │   │   ├── init.lua        # Entry point — native require
 │   │   └── lua/
-│   │       ├── core/       # Options, keymaps, autocmds, lazy.nvim, completion
-│   │       └── plugins/    # Plugin specs
+│   │       ├── core/       # Options, keymaps, autocmds, completion, LSP, lazy.nvim
+│   │       └── plugins/    # Plugin specs grouped by editing, navigation and UI
 │   ├── vim/                # Vim — Vundle, fallback editor
 │   ├── alacritty/          # Alacritty terminal
 │   ├── wezterm/            # WezTerm terminal
@@ -103,19 +103,32 @@ Run `make help` for the live list. Current targets:
 
 ## Neovim
 
-Requires Neovim 0.12+. Plugins use lazy.nvim; LSP and completion use Neovim's
-built-in APIs. Server definitions, activation, and buffer keymaps are all in
-`dotfiles/nvim/lua/plugins/lsp.lua`, required directly by `init.lua`;
-completion is in `lua/core/completion.lua`.
+Requires Neovim 0.12+. Neovim and lualine use Solarized Dark. Under
+`dotfiles/nvim/lua/`, `core/` holds native settings, LSP, completion and the
+lazy.nvim bootstrap. Plugin specs are grouped by function.
 
-All three Brewfiles include the five language servers. To install them directly:
+| Module | Responsibilities |
+| --- | --- |
+| `plugins/editor.lua` | Tree-sitter (including JavaScript, TypeScript and TSX), text objects, surround, pairs and Conform formatting |
+| `plugins/nav.lua` | Snacks Picker and Explorer, reference jumps, file rename, outline and sessions |
+| `plugins/ui.lua` | Solarized, lualine, Snacks UI, Markdown rendering and key hints |
+
+The leader key is Space. Use `<leader>ff` to find files (including dotfiles),
+`<leader>fg` to grep the project, `<leader>f/` to search lines in the current
+buffer, `<leader>fb` for buffers and `<leader>fh` for help. Use `<leader>e` to
+toggle Explorer, `<leader>sw` to save a session and `<leader>ss` to find one.
+All three Brewfiles include `fd` for Explorer searches and `ripgrep` for grep.
+
+`init.lua` loads `core/lsp.lua` and `core/completion.lua` directly. All three
+Brewfiles include the six language servers. To install them directly, run
 
 ```bash
-brew install bash-language-server lua-language-server python-lsp-server gopls typescript
+brew install bash-language-server lua-language-server python-lsp-server gopls typescript yaml-language-server
 ```
 
-Open a Bash, Lua, Python, Go, or TypeScript/JavaScript file; use
+Open a Bash, Lua, Python, Go, TypeScript/JavaScript or YAML file. Use
 `:checkhealth vim.lsp` to check attachment and `:lsp restart` to restart servers.
+YAML uses SchemaStore for schema associations and Prettier for formatting.
 Completion appears automatically. Ctrl-Space opens the menu, Tab / Shift-Tab
 select candidates or jump snippet placeholders, Enter / Ctrl-Y accept, and
 Ctrl-E dismisses. LuaLS uses bundled Neovim types unless the project has its own
